@@ -1,0 +1,95 @@
+# Health OS
+
+Health OS is a private personal health source-of-truth application. It consolidates Oura-style daily metrics, labs, vitals, medications, supplements, workouts, documents, imports, timeline events, and deterministic insights.
+
+It is not for diagnosis or medical advice. It organizes personal data, tracks trends, preserves source evidence, and helps prepare better questions for clinicians.
+
+## Stack
+
+- Next.js App Router + TypeScript
+- Material UI with a premium admin-dashboard layout
+- Tailwind CSS available for utility styling
+- Prisma ORM with PostgreSQL
+- Supabase-ready database, auth, and storage hooks
+- Recharts for dashboard visualization
+- Zod for import and upload validation
+- NextAuth/Supabase Auth placeholders
+
+## Getting Started
+
+```bash
+npm install
+cp .env.example .env.local
+npm run prisma:generate
+npm run dev
+```
+
+Open `http://localhost:3000/dashboard`.
+
+## Database
+
+Set `DATABASE_URL` in `.env.local`, then run:
+
+```bash
+npm run prisma:migrate
+npm run prisma:seed
+```
+
+The Prisma schema includes:
+
+- User
+- HealthMetricDaily
+- OuraDailySummary
+- LabPanel and LabResult
+- VitalMeasurement
+- Medication and Supplement
+- Workout
+- HealthDocument
+- HealthEvent
+- SymptomLog
+- NutritionLog
+- Insight
+- DataImport
+- SourceReference
+
+## Oura Credentials
+
+Add future Oura credentials to `.env.local`:
+
+```bash
+OURA_CLIENT_ID=""
+OURA_CLIENT_SECRET=""
+OURA_PERSONAL_ACCESS_TOKEN_ENCRYPTED=""
+TOKEN_ENCRYPTION_KEY=""
+```
+
+Tokens must never be exposed in the frontend. Store encrypted tokens server-side, decrypt only inside server routes/services, persist raw Oura payloads, and then normalize into `OuraDailySummary` and `HealthMetricDaily`.
+
+## API Routes
+
+- `GET /api/health-summary`: read-only AI-ready summary with source-linked deterministic insights.
+- `POST /api/oura/import`: validates and normalizes Oura CSV/JSON-shaped rows.
+- `POST /api/documents/upload`: validates document metadata and returns the private storage target shape.
+
+## Security Notes
+
+- Require authentication before using real data.
+- Keep Supabase service keys and Oura tokens server-side only.
+- Encrypt sensitive tokens with `TOKEN_ENCRYPTION_KEY`.
+- Store PDFs, CSVs, and images in private storage buckets.
+- Preserve source references for every insight.
+- Avoid medical conclusions; cite underlying records.
+
+## Demo Data
+
+The app ships with realistic demo data in `src/lib/demo-data.ts`:
+
+- 90 days of Oura-style daily metrics
+- 12 months of weight data
+- Blood pressure readings
+- 3 lab panels with common markers
+- Medications and supplements
+- Workouts and recovery scores
+- Health documents and import history
+- Timeline events
+- Rule-based insights
