@@ -1,0 +1,83 @@
+'use client';
+
+import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { signIn } from 'next-auth/react';
+import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
+import { Gauge, LogIn } from 'lucide-react';
+
+const errorMessages: Record<string, string> = {
+  AccessDenied: 'That Google account is not allowed to use Health OS.',
+  Configuration: 'Sign-in is not configured yet. Check the Google and NextAuth environment variables.',
+  OAuthSignin: 'Could not start Google sign-in. Please try again.',
+  OAuthCallback: 'Google sign-in did not complete. Please try again.'
+};
+
+/** Only allow same-site relative callback paths. */
+function safeCallbackUrl(value: string | null) {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/dashboard';
+  return value;
+}
+
+export function SignInCard() {
+  const searchParams = useSearchParams();
+  const [loading, setLoading] = useState(false);
+  const error = searchParams.get('error');
+  const callbackUrl = safeCallbackUrl(searchParams.get('callbackUrl'));
+
+  return (
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'grid',
+        placeItems: 'center',
+        bgcolor: 'background.default',
+        px: 2
+      }}
+    >
+      <Card sx={{ width: '100%', maxWidth: 420 }}>
+        <CardContent sx={{ p: 4 }}>
+          <Stack spacing={3} alignItems="center" textAlign="center">
+            <Box
+              sx={{
+                width: 52,
+                height: 52,
+                borderRadius: 2,
+                display: 'grid',
+                placeItems: 'center',
+                color: 'white',
+                bgcolor: 'primary.main'
+              }}
+            >
+              <Gauge size={28} />
+            </Box>
+            <Box>
+              <Typography variant="h5">Sign in to Health OS</Typography>
+              <Typography color="text.secondary" sx={{ mt: 1 }}>
+                Your private health source of truth. Access is limited to approved accounts.
+              </Typography>
+            </Box>
+            {error && (
+              <Alert severity="error" sx={{ width: '100%', textAlign: 'left' }}>
+                {errorMessages[error] ?? 'Sign-in failed. Please try again.'}
+              </Alert>
+            )}
+            <Button
+              fullWidth
+              size="large"
+              variant="contained"
+              startIcon={<LogIn size={18} />}
+              disabled={loading}
+              onClick={() => {
+                setLoading(true);
+                void signIn('google', { callbackUrl });
+              }}
+            >
+              {loading ? 'Redirecting to Google…' : 'Continue with Google'}
+            </Button>
+          </Stack>
+        </CardContent>
+      </Card>
+    </Box>
+  );
+}
