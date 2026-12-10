@@ -18,7 +18,7 @@ import {
 type ChartCardProps = {
   title: string;
   subtitle?: string;
-  data: Record<string, string | number>[];
+  data: Record<string, string | number | null>[];
   dataKey: string;
   secondaryKey?: string;
   type?: 'line' | 'area' | 'bar';

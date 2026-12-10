@@ -3,6 +3,8 @@ import { ZodError } from 'zod';
 import { badRequest, readJsonBody, validationErrorResponse } from '@/lib/api-errors';
 import { normalizeOuraDailyPayload, type NormalizedOuraDaily } from '@/lib/oura';
 import { requireApiSession } from '@/lib/api-auth';
+import { getCurrentUserId } from '@/lib/server/current-user';
+import { isValidOuraDate, saveOuraDailySummaries } from '@/lib/server/oura-store';
 
 export async function POST(request: Request) {
   const unauthorized = await requireApiSession();
@@ -27,11 +29,26 @@ export async function POST(request: Request) {
       if (error instanceof ZodError) return validationErrorResponse(error, [index]);
       throw error;
     }
+    if (!isValidOuraDate(normalized[index].date)) {
+      return badRequest('Request body failed validation.', [
+        { path: `${index}.date`, message: 'Expected a date like YYYY-MM-DD' },
+      ]);
+    }
   }
 
+  // Imports always belong to whoever is signed in.
+  const userId = await getCurrentUserId();
+  if (!userId) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const result = await saveOuraDailySummaries(userId, normalized, {
+    fileName: request.headers.get('x-file-name') ?? undefined,
+  });
+
   return NextResponse.json({
-    status: 'validated',
-    rowsProcessed: normalized.length,
+    status: 'saved',
+    ...result,
     records: normalized,
   });
 }
