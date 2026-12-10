@@ -36,9 +36,14 @@ export async function POST(request: Request) {
     }
   }
 
+  // Imports always belong to whoever is signed in.
   const userId = await getCurrentUserId();
+  if (!userId) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const result = await saveOuraDailySummaries(userId, normalized, {
-    fileName: request.headers.get('x-file-name') ?? undefined
+    fileName: request.headers.get('x-file-name') ?? undefined,
   });
 
   return NextResponse.json({

@@ -1,26 +1,23 @@
 import { getAllowedSession } from '@/lib/auth';
 import { prisma } from './db';
 
-export class NotSignedInError extends Error {
-  constructor() {
-    super('No signed-in, allowlisted user.');
-  }
-}
-
 /**
- * The database id of the signed-in user, keyed by their Google email.
- * The User row is created on first use. Throws NotSignedInError when there is no session;
- * src/proxy.ts and requireApiSession() normally stop those requests before they get here.
+ * The signed-in user's database id, or null when nobody allowlisted is signed in.
+ *
+ * Accounts are keyed by the Google email (lowercased). The first time someone signs in,
+ * their User row is created; after that every import and dashboard read uses it. Data saved
+ * earlier under the HEALTH_OS_OWNER_EMAIL setting carries over automatically when that
+ * setting was the same email you now sign in with.
  */
-export async function getCurrentUserId(): Promise<string> {
+export async function getCurrentUserId(): Promise<string | null> {
   const session = await getAllowedSession();
   const email = session?.user?.email?.trim().toLowerCase();
-  if (!email) throw new NotSignedInError();
+  if (!email) return null;
 
   const user = await prisma.user.upsert({
     where: { email },
     update: {},
-    create: { email, name: session?.user?.name ?? undefined },
+    create: { email, name: session?.user?.name ?? null },
     select: { id: true }
   });
   return user.id;

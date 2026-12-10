@@ -1,5 +1,5 @@
 import { dailyMetrics as demoDailyMetrics } from '@/lib/demo-data';
-import { getCurrentUserId, NotSignedInError } from './current-user';
+import { getCurrentUserId } from './current-user';
 import { isDatabaseConfigured, prisma } from './db';
 
 export type DashboardMetric = {
@@ -37,7 +37,7 @@ const demoData = (): DashboardData => ({
 });
 
 /**
- * Daily metrics for the dashboard, oldest first. Reads the current user's HealthMetricDaily
+ * Daily metrics for the dashboard, oldest first. Reads the signed-in user's HealthMetricDaily
  * rows and falls back to the bundled demo data when there is no database or no rows yet.
  */
 export async function getDashboardData(): Promise<DashboardData> {
@@ -45,6 +45,8 @@ export async function getDashboardData(): Promise<DashboardData> {
 
   try {
     const userId = await getCurrentUserId();
+    // The proxy already requires sign-in for the dashboard; this only guards direct calls.
+    if (!userId) return demoData();
     const rows = await prisma.healthMetricDaily.findMany({
       where: { userId },
       orderBy: { date: 'desc' },
@@ -67,7 +69,6 @@ export async function getDashboardData(): Promise<DashboardData> {
       }))
     };
   } catch (error) {
-    if (error instanceof NotSignedInError) return demoData();
     console.error('Dashboard could not read from the database; showing demo data instead.', error);
     return demoData();
   }
