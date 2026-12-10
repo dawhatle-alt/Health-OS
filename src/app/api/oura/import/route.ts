@@ -4,7 +4,7 @@ import { badRequest, readJsonBody, validationErrorResponse } from '@/lib/api-err
 import { normalizeOuraDailyPayload, type NormalizedOuraDaily } from '@/lib/oura';
 import { requireApiSession } from '@/lib/api-auth';
 import { getCurrentUserId } from '@/lib/server/current-user';
-import { saveOuraDailySummaries } from '@/lib/server/oura-store';
+import { isValidOuraDate, saveOuraDailySummaries } from '@/lib/server/oura-store';
 
 export async function POST(request: Request) {
   const unauthorized = await requireApiSession();
@@ -28,6 +28,11 @@ export async function POST(request: Request) {
     } catch (error) {
       if (error instanceof ZodError) return validationErrorResponse(error, [index]);
       throw error;
+    }
+    if (!isValidOuraDate(normalized[index].date)) {
+      return badRequest('Request body failed validation.', [
+        { path: `${index}.date`, message: 'Expected a date like YYYY-MM-DD' },
+      ]);
     }
   }
 
