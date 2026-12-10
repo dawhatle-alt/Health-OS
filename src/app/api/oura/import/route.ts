@@ -2,10 +2,14 @@ import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { badRequest, readJsonBody, validationErrorResponse } from '@/lib/api-errors';
 import { normalizeOuraDailyPayload, type NormalizedOuraDaily } from '@/lib/oura';
+import { requireApiSession } from '@/lib/api-auth';
 import { getCurrentUserId } from '@/lib/server/current-user';
 import { isValidOuraDate, saveOuraDailySummaries } from '@/lib/server/oura-store';
 
 export async function POST(request: Request) {
+  const unauthorized = await requireApiSession();
+  if (unauthorized) return unauthorized;
+
   const parsedBody = await readJsonBody(request);
   if (!parsedBody.ok) return parsedBody.response;
 

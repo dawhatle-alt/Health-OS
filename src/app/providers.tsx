@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useMemo, useState } from 'react';
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
+import { SessionProvider } from 'next-auth/react';
 
 type ColorModeContextValue = {
   mode: 'light' | 'dark';
@@ -91,11 +92,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <ColorModeContext.Provider value={value}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        {children}
-      </ThemeProvider>
-    </ColorModeContext.Provider>
+    <SessionProvider>
+      <ColorModeContext.Provider value={value}>
+        <ThemeProvider theme={theme}>
+          <CssBaseline />
+          {children}
+        </ThemeProvider>
+      </ColorModeContext.Provider>
+    </SessionProvider>
   );
 }

@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { readJsonBody, validationErrorResponse } from '@/lib/api-errors';
 import { uploadMetadataSchema } from '@/lib/validation';
+import { requireApiSession } from '@/lib/api-auth';
 
 export async function POST(request: Request) {
+  const unauthorized = await requireApiSession();
+  if (unauthorized) return unauthorized;
+
   const parsedBody = await readJsonBody(request);
   if (!parsedBody.ok) return parsedBody.response;
 

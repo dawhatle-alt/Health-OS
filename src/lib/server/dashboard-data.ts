@@ -1,5 +1,5 @@
 import { dailyMetrics as demoDailyMetrics } from '@/lib/demo-data';
-import { getCurrentUserId } from './current-user';
+import { getCurrentUserId, NotSignedInError } from './current-user';
 import { isDatabaseConfigured, prisma } from './db';
 
 export type DashboardMetric = {
@@ -67,6 +67,7 @@ export async function getDashboardData(): Promise<DashboardData> {
       }))
     };
   } catch (error) {
+    if (error instanceof NotSignedInError) return demoData();
     console.error('Dashboard could not read from the database; showing demo data instead.', error);
     return demoData();
   }
