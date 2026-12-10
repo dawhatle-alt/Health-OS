@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
-import { normalizeOuraDailyPayload } from '@/lib/oura';
+import { ZodError } from 'zod';
+import { badRequest, readJsonBody, validationErrorResponse } from '@/lib/api-errors';
+import { normalizeOuraDailyPayload, type NormalizedOuraDaily } from '@/lib/oura';
 import { requireApiSession } from '@/lib/api-auth';
 import { getCurrentUserId } from '@/lib/server/current-user';
 import { saveOuraDailySummaries } from '@/lib/server/oura-store';
@@ -8,9 +10,26 @@ export async function POST(request: Request) {
   const unauthorized = await requireApiSession();
   if (unauthorized) return unauthorized;
 
-  const body = await request.json();
-  const records = Array.isArray(body) ? body : [body];
-  const normalized = records.map((record) => normalizeOuraDailyPayload(record));
+  const parsedBody = await readJsonBody(request);
+  if (!parsedBody.ok) return parsedBody.response;
+
+  const records = Array.isArray(parsedBody.body) ? parsedBody.body : [parsedBody.body];
+  if (records.length === 0) return badRequest('Request body must contain at least one record.');
+
+  const normalized: NormalizedOuraDaily[] = [];
+  for (const [index, record] of records.entries()) {
+    if (typeof record !== 'object' || record === null || Array.isArray(record)) {
+      return badRequest('Each record must be a JSON object.', [
+        { path: String(index), message: 'Expected object' },
+      ]);
+    }
+    try {
+      normalized.push(normalizeOuraDailyPayload(record));
+    } catch (error) {
+      if (error instanceof ZodError) return validationErrorResponse(error, [index]);
+      throw error;
+    }
+  }
 
   // Imports always belong to whoever is signed in.
   const userId = await getCurrentUserId();
@@ -19,12 +38,12 @@ export async function POST(request: Request) {
   }
 
   const result = await saveOuraDailySummaries(userId, normalized, {
-    fileName: request.headers.get('x-file-name') ?? undefined
+    fileName: request.headers.get('x-file-name') ?? undefined,
   });
 
   return NextResponse.json({
     status: 'saved',
     ...result,
-    records: normalized
+    records: normalized,
   });
 }
