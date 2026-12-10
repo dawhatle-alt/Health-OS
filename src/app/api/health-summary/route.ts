@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { dailyMetrics, documents, events, labPanels, latestMetric } from '@/lib/demo-data';
 import { deterministicInsights } from '@/lib/insights';
+import { requireApiSession } from '@/lib/api-auth';
 
 export async function GET() {
+  const unauthorized = await requireApiSession();
+  if (unauthorized) return unauthorized;
+
   return NextResponse.json({
     generatedAt: new Date().toISOString(),
     disclaimer: 'Organizes personal health data only. Not medical advice or diagnosis.',

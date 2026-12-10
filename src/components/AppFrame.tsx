@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { signOut, useSession } from 'next-auth/react';
 import {
   Avatar,
   Box,
@@ -31,6 +32,7 @@ import {
   HeartPulse,
   Home,
   Import,
+  LogOut,
   Menu,
   Moon,
   Pill,
@@ -65,6 +67,9 @@ const navItems = [
 function Sidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
   const theme = useTheme();
+  const { data: session } = useSession();
+  const userName = session?.user?.name ?? session?.user?.email ?? 'Signed in';
+  const userEmail = session?.user?.email ?? '';
 
   return (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -127,13 +132,22 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
       </List>
       <Divider />
       <Stack direction="row" spacing={1.5} alignItems="center" sx={{ p: 2.5 }}>
-        <Avatar sx={{ bgcolor: 'secondary.main' }}>D</Avatar>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="subtitle2">Demo User</Typography>
-          <Typography variant="caption" color="text.secondary" noWrap>
-            Auth required in production
+        <Avatar src={session?.user?.image ?? undefined} sx={{ bgcolor: 'secondary.main' }}>
+          {userName.charAt(0).toUpperCase()}
+        </Avatar>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography variant="subtitle2" noWrap>
+            {userName}
+          </Typography>
+          <Typography variant="caption" color="text.secondary" noWrap component="div">
+            {userEmail}
           </Typography>
         </Box>
+        <Tooltip title="Sign out">
+          <IconButton aria-label="Sign out" onClick={() => void signOut({ callbackUrl: '/signin' })}>
+            <LogOut size={19} />
+          </IconButton>
+        </Tooltip>
       </Stack>
     </Box>
   );

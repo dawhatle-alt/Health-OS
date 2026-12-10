@@ -24,7 +24,7 @@ export default function SettingsPage() {
                 <TextField label="Supabase URL" value="Optional Supabase project URL" fullWidth />
                 <TextField label="Token encryption key" value="Server-side only" fullWidth />
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Typography>Require authentication</Typography>
+                  <Typography>Require Google sign-in (ALLOWED_EMAILS)</Typography>
                   <Switch checked />
                 </Stack>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">

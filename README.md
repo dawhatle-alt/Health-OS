@@ -13,7 +13,7 @@ It is not for diagnosis or medical advice. It organizes personal data, tracks tr
 - Supabase-ready database, auth, and storage hooks
 - Recharts for dashboard visualization
 - Zod for import and upload validation
-- NextAuth/Supabase Auth placeholders
+- NextAuth (Google sign-in) with an email allowlist
 
 ## Getting Started
 
@@ -24,7 +24,27 @@ npm run prisma:generate
 npm run dev
 ```
 
-Open `http://localhost:3000/dashboard`.
+Open `http://localhost:3000/dashboard`. You will be sent to `/signin` first.
+
+## Authentication
+
+Every page and API route requires sign-in with an allowlisted Google account. Only `/signin` and NextAuth's own `/api/auth/*` routes are public.
+
+1. In Google Cloud Console, open APIs & Services > Credentials and create an OAuth client ID of type "Web application".
+2. Add the authorized redirect URI `http://localhost:3000/api/auth/callback/google` (and `https://<your-domain>/api/auth/callback/google` for production).
+3. Fill in `.env.local`:
+
+```bash
+NEXTAUTH_SECRET="$(openssl rand -base64 32)"
+NEXTAUTH_URL="http://localhost:3000"
+GOOGLE_CLIENT_ID="..."
+GOOGLE_CLIENT_SECRET="..."
+ALLOWED_EMAILS="you@example.com"
+```
+
+`ALLOWED_EMAILS` is a comma-separated list. If it is empty, nobody can sign in. Only verified Google emails are accepted, and sessions last 12 hours.
+
+Protection is layered: `src/proxy.ts` redirects signed-out page requests to `/signin` and returns `401` for API requests, and each API route also checks the session on the server with `requireApiSession()`. New API routes should call it too.
 
 ## Database
 
@@ -73,7 +93,7 @@ Tokens must never be exposed in the frontend. Store encrypted tokens server-side
 
 ## Security Notes
 
-- Require authentication before using real data.
+- All pages and API routes require an allowlisted Google sign-in (see Authentication).
 - Keep Supabase service keys and Oura tokens server-side only.
 - Encrypt sensitive tokens with `TOKEN_ENCRYPTION_KEY`.
 - Store PDFs, CSVs, and images in private storage buckets.
