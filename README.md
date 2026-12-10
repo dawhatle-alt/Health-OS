@@ -35,6 +35,8 @@ npm run prisma:migrate
 npm run prisma:seed
 ```
 
+The dashboard reads `HealthMetricDaily` from the database and falls back to the bundled demo data when `DATABASE_URL` is unset, the database can't be reached, or there are no rows yet. Until sign-in exists, all data belongs to the account named by `HEALTH_OS_OWNER_EMAIL` (default `demo@health-os.local`). Note that `prisma:seed` wipes and reseeds the `demo@health-os.local` account, so set `HEALTH_OS_OWNER_EMAIL` to your own address before importing real data.
+
 The Prisma schema includes:
 
 - User
@@ -68,7 +70,7 @@ Tokens must never be exposed in the frontend. Store encrypted tokens server-side
 ## API Routes
 
 - `GET /api/health-summary`: read-only AI-ready summary with source-linked deterministic insights.
-- `POST /api/oura/import`: validates and normalizes Oura CSV/JSON-shaped rows.
+- `POST /api/oura/import`: validates Oura JSON rows (one object or an array) and upserts them into `OuraDailySummary` and `HealthMetricDaily`, one row per day. Re-importing a day updates it. Each call is logged in `DataImport`.
 - `POST /api/documents/upload`: validates document metadata and returns the private storage target shape.
 
 ## Security Notes
