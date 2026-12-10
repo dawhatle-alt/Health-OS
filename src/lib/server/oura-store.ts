@@ -12,6 +12,15 @@ export const toStoredDate = (value: string) => {
   return date;
 };
 
+export const isValidOuraDate = (value: string) => {
+  try {
+    toStoredDate(value);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export type OuraSaveResult = {
   importId: string;
   rowsProcessed: number;

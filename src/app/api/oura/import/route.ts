@@ -1,12 +1,36 @@
 import { NextResponse } from 'next/server';
-import { normalizeOuraDailyPayload } from '@/lib/oura';
+import { ZodError } from 'zod';
+import { badRequest, readJsonBody, validationErrorResponse } from '@/lib/api-errors';
+import { normalizeOuraDailyPayload, type NormalizedOuraDaily } from '@/lib/oura';
 import { getCurrentUserId } from '@/lib/server/current-user';
-import { saveOuraDailySummaries } from '@/lib/server/oura-store';
+import { isValidOuraDate, saveOuraDailySummaries } from '@/lib/server/oura-store';
 
 export async function POST(request: Request) {
-  const body = await request.json();
-  const records = Array.isArray(body) ? body : [body];
-  const normalized = records.map((record) => normalizeOuraDailyPayload(record));
+  const parsedBody = await readJsonBody(request);
+  if (!parsedBody.ok) return parsedBody.response;
+
+  const records = Array.isArray(parsedBody.body) ? parsedBody.body : [parsedBody.body];
+  if (records.length === 0) return badRequest('Request body must contain at least one record.');
+
+  const normalized: NormalizedOuraDaily[] = [];
+  for (const [index, record] of records.entries()) {
+    if (typeof record !== 'object' || record === null || Array.isArray(record)) {
+      return badRequest('Each record must be a JSON object.', [
+        { path: String(index), message: 'Expected object' },
+      ]);
+    }
+    try {
+      normalized.push(normalizeOuraDailyPayload(record));
+    } catch (error) {
+      if (error instanceof ZodError) return validationErrorResponse(error, [index]);
+      throw error;
+    }
+    if (!isValidOuraDate(normalized[index].date)) {
+      return badRequest('Request body failed validation.', [
+        { path: `${index}.date`, message: 'Expected a date like YYYY-MM-DD' },
+      ]);
+    }
+  }
 
   const userId = await getCurrentUserId();
   const result = await saveOuraDailySummaries(userId, normalized, {
@@ -16,6 +40,6 @@ export async function POST(request: Request) {
   return NextResponse.json({
     status: 'saved',
     ...result,
-    records: normalized
+    records: normalized,
   });
 }
