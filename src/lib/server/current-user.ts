@@ -1,16 +1,23 @@
+import { getAllowedSession } from '@/lib/auth';
 import { prisma } from './db';
 
-// Until sign-in is wired up, every import and read belongs to a single owner account.
-// Set HEALTH_OS_OWNER_EMAIL to choose it; the default matches the demo seed user.
-// Replace this with the signed-in user's id once authentication lands.
-const DEFAULT_OWNER_EMAIL = 'demo@health-os.local';
+/**
+ * The signed-in user's database id, or null when nobody allowlisted is signed in.
+ *
+ * Accounts are keyed by the Google email (lowercased). The first time someone signs in,
+ * their User row is created; after that every import and dashboard read uses it. Data saved
+ * earlier under the HEALTH_OS_OWNER_EMAIL setting carries over automatically when that
+ * setting was the same email you now sign in with.
+ */
+export async function getCurrentUserId(): Promise<string | null> {
+  const session = await getAllowedSession();
+  const email = session?.user?.email?.trim().toLowerCase();
+  if (!email) return null;
 
-export async function getCurrentUserId(): Promise<string> {
-  const email = process.env.HEALTH_OS_OWNER_EMAIL || DEFAULT_OWNER_EMAIL;
   const user = await prisma.user.upsert({
     where: { email },
     update: {},
-    create: { email, name: 'Health OS Owner' },
+    create: { email, name: session?.user?.name ?? null },
     select: { id: true }
   });
   return user.id;

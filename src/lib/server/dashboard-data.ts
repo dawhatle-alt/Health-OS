@@ -37,7 +37,7 @@ const demoData = (): DashboardData => ({
 });
 
 /**
- * Daily metrics for the dashboard, oldest first. Reads the current user's HealthMetricDaily
+ * Daily metrics for the dashboard, oldest first. Reads the signed-in user's HealthMetricDaily
  * rows and falls back to the bundled demo data when there is no database or no rows yet.
  */
 export async function getDashboardData(): Promise<DashboardData> {
@@ -45,6 +45,8 @@ export async function getDashboardData(): Promise<DashboardData> {
 
   try {
     const userId = await getCurrentUserId();
+    // The proxy already requires sign-in for the dashboard; this only guards direct calls.
+    if (!userId) return demoData();
     const rows = await prisma.healthMetricDaily.findMany({
       where: { userId },
       orderBy: { date: 'desc' },

@@ -55,7 +55,7 @@ npm run prisma:migrate
 npm run prisma:seed
 ```
 
-The dashboard reads `HealthMetricDaily` from the database and falls back to the bundled demo data when `DATABASE_URL` is unset, the database can't be reached, or there are no rows yet. Until sign-in exists, all data belongs to the account named by `HEALTH_OS_OWNER_EMAIL` (default `demo@health-os.local`). Note that `prisma:seed` wipes and reseeds the `demo@health-os.local` account, so set `HEALTH_OS_OWNER_EMAIL` to your own address before importing real data.
+The dashboard reads `HealthMetricDaily` from the database and falls back to the bundled demo data when `DATABASE_URL` is unset, the database can't be reached, or there are no rows yet. Imports and dashboard reads belong to the signed-in Google account: the first sign-in creates a `User` row for that email, and each account only sees its own data. If you imported data earlier under the old `HEALTH_OS_OWNER_EMAIL` setting, it shows up automatically when you sign in with that same email. `prisma:seed` only touches the `demo@health-os.local` account, which nobody signs in as.
 
 The Prisma schema includes:
 
