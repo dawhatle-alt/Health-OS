@@ -4,8 +4,9 @@ import { isAllowedEmail } from '@/lib/auth';
 
 /**
  * Next.js 16 proxy (formerly middleware): every page and API route requires a
- * signed-in, allowlisted user. Only the sign-in page, NextAuth's own routes and
- * static assets are public (see config.matcher).
+ * signed-in, allowlisted user. Only the sign-in page, NextAuth's own routes,
+ * static assets and /api/cron/* are public (see config.matcher). Cron routes check CRON_SECRET
+ * themselves, because Vercel Cron has no browser session.
  */
 export async function proxy(request: NextRequest) {
   const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
@@ -24,5 +25,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api/auth|signin|_next/static|_next/image|favicon.ico|robots.txt).*)']
+  matcher: ['/((?!api/auth|api/cron/|signin|_next/static|_next/image|favicon.ico|robots.txt).*)']
 };

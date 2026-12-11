@@ -1,6 +1,7 @@
 'use client';
 
 import { ModulePage } from '@/components/ModulePage';
+import { OuraConnectionCard } from '@/components/OuraConnectionCard';
 import { dailyMetrics } from '@/lib/demo-data';
 
 const rows = dailyMetrics.slice(-14).reverse().map((metric) => ({
@@ -17,7 +18,8 @@ export default function OuraPage() {
   return (
     <ModulePage
       title="Oura"
-      subtitle="Manual CSV/JSON ingestion today, with an API-ready structure for Personal Access Token or OAuth syncing later."
+      subtitle="Connect your Oura account to sync every day automatically, or import CSV/JSON files by hand."
+      banner={<OuraConnectionCard />}
       primaryAction="Add Oura record"
       secondaryAction="Import CSV"
       metrics={[
@@ -50,9 +52,9 @@ export default function OuraPage() {
       tableTitle="Recent Oura daily summaries"
       sidePanelTitle="Integration structure"
       sidePanelItems={[
-        'Store encrypted Oura token server-side only.',
-        'Persist raw API payloads before normalization.',
-        'Use source references to connect Oura records to insights.'
+        'Oura tokens are encrypted and stay on the server.',
+        'A daily job syncs the last week of data at about 8 AM Central.',
+        'Raw Oura payloads are kept next to the normalized daily metrics.'
       ]}
     />
   );

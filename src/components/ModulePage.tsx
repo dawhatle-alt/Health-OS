@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Box, Card, CardContent, Grid, Stack, Typography } from '@mui/material';
 import { AppFrame } from './AppFrame';
 import { ChartCard } from './ChartCard';
@@ -26,6 +27,8 @@ type ModulePageProps<T extends Record<string, unknown>> = {
   tableTitle: string;
   sidePanelTitle?: string;
   sidePanelItems?: string[];
+  /** Optional content shown full width above the metric cards. */
+  banner?: ReactNode;
 };
 
 export function ModulePage<T extends Record<string, unknown>>({
@@ -39,7 +42,8 @@ export function ModulePage<T extends Record<string, unknown>>({
   columns,
   tableTitle,
   sidePanelTitle = 'Workflow',
-  sidePanelItems = ['Validate imported data', 'Link source references', 'Review rule-based insights']
+  sidePanelItems = ['Validate imported data', 'Link source references', 'Review rule-based insights'],
+  banner
 }: ModulePageProps<T>) {
   return (
     <AppFrame>
@@ -50,6 +54,11 @@ export function ModulePage<T extends Record<string, unknown>>({
         secondaryAction={secondaryAction}
       />
       <Grid container spacing={3}>
+        {banner && (
+          <Grid item xs={12}>
+            {banner}
+          </Grid>
+        )}
         {metrics.map((metric) => (
           <Grid item xs={12} sm={6} lg={3} key={metric.label}>
             <MetricCard {...metric} />
