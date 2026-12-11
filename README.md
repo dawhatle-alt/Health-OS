@@ -74,6 +74,15 @@ The Prisma schema includes:
 - DataImport
 - SourceReference
 
+## Deploying to Vercel
+
+The `postinstall` script runs `prisma generate`, so Vercel builds a fresh Prisma client on every deploy. Set these in the Vercel project's environment variables:
+
+- `DATABASE_URL`: the Supabase pooled connection string (port 6543) with `?pgbouncer=true&connection_limit=1` on the end, so serverless functions don't run out of connections.
+- `NEXTAUTH_SECRET`, `NEXTAUTH_URL` (the production URL), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAILS`.
+
+The Google OAuth client needs `<NEXTAUTH_URL>/api/auth/callback/google` as an authorized redirect URI.
+
 ## Oura Credentials
 
 Add future Oura credentials to `.env.local`:
