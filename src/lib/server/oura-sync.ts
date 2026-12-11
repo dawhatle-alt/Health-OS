@@ -104,10 +104,14 @@ const ENDPOINT_SCOPE: Record<string, string> = {
   workout: 'workout'
 };
 
+/** Endpoints whose 403 is treated as "no data" rather than failing the sync. */
+const OPTIONAL_ENDPOINTS = new Set(['workout', 'daily_stress']);
+
 /**
- * Fetches one endpoint, returning nothing (instead of failing the whole sync) when the person
- * did not grant its scope: skipped up front when the granted scopes are known, and a 403 from
- * Oura is treated the same way.
+ * Fetches one endpoint. It is skipped (no data) when the granted scopes are known and don't
+ * include its scope. A 403 on an optional endpoint (workouts, stress) is treated as no data; a
+ * 403 on a core sleep/readiness/activity endpoint fails the sync, because it usually means the
+ * Oura membership lapsed and we must not mark the backfill finished with nothing imported.
  */
 async function fetchIfGranted(connection: OuraConnection, path: string, token: string, start: string, end: string) {
   const granted = connection.scopes?.split(/[\s,]+/).filter(Boolean);
@@ -115,7 +119,13 @@ async function fetchIfGranted(connection: OuraConnection, path: string, token: s
   try {
     return await fetchOuraCollection(path, token, start, end);
   } catch (error) {
-    if (error instanceof OuraApiError && error.status === 403) return [];
+    if (error instanceof OuraApiError && error.status === 403) {
+      if (OPTIONAL_ENDPOINTS.has(path)) return [];
+      throw new OuraApiError(
+        'Oura refused access to your data (HTTP 403). Check that your Oura membership is active, then press Sync now.',
+        403
+      );
+    }
     throw error;
   }
 }
