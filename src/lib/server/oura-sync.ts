@@ -4,6 +4,7 @@ import { mergeOuraCollections } from '@/lib/oura-api-mapping';
 import { prisma } from './db';
 import { saveOuraDailySummaries } from './oura-store';
 import {
+  OuraApiError,
   OuraAuthError,
   fetchOuraCollection,
   refreshOuraTokens,
@@ -93,6 +94,32 @@ async function withAccessToken<T>(connection: OuraConnection, work: (token: stri
   }
 }
 
+/** The OAuth scope each endpoint needs. Oura's consent screen lets people untick scopes. */
+const ENDPOINT_SCOPE: Record<string, string> = {
+  daily_sleep: 'daily',
+  daily_readiness: 'daily',
+  daily_activity: 'daily',
+  daily_stress: 'daily',
+  sleep: 'daily',
+  workout: 'workout'
+};
+
+/**
+ * Fetches one endpoint, returning nothing (instead of failing the whole sync) when the person
+ * did not grant its scope: skipped up front when the granted scopes are known, and a 403 from
+ * Oura is treated the same way.
+ */
+async function fetchIfGranted(connection: OuraConnection, path: string, token: string, start: string, end: string) {
+  const granted = connection.scopes?.split(/[\s,]+/).filter(Boolean);
+  if (granted && granted.length > 0 && !granted.includes(ENDPOINT_SCOPE[path])) return [];
+  try {
+    return await fetchOuraCollection(path, token, start, end);
+  } catch (error) {
+    if (error instanceof OuraApiError && error.status === 403) return [];
+    throw error;
+  }
+}
+
 /**
  * Fetches every supported Oura endpoint for [startDay, endDay] (inclusive) and saves one row per
  * day. We ask Oura for a day of padding on both sides (its date filters differ by endpoint: sleep
@@ -103,12 +130,12 @@ async function syncDays(connection: OuraConnection, startDay: string, endDay: st
   const queryEnd = addDays(endDay, 1);
   const collections = await withAccessToken(connection, async (token) => {
     const [dailySleep, dailyReadiness, dailyActivity, dailyStress, sleep, workout] = await Promise.all([
-      fetchOuraCollection('daily_sleep', token, queryStart, queryEnd),
-      fetchOuraCollection('daily_readiness', token, queryStart, queryEnd),
-      fetchOuraCollection('daily_activity', token, queryStart, queryEnd),
-      fetchOuraCollection('daily_stress', token, queryStart, queryEnd),
-      fetchOuraCollection('sleep', token, queryStart, queryEnd),
-      fetchOuraCollection('workout', token, queryStart, queryEnd)
+      fetchIfGranted(connection, 'daily_sleep', token, queryStart, queryEnd),
+      fetchIfGranted(connection, 'daily_readiness', token, queryStart, queryEnd),
+      fetchIfGranted(connection, 'daily_activity', token, queryStart, queryEnd),
+      fetchIfGranted(connection, 'daily_stress', token, queryStart, queryEnd),
+      fetchIfGranted(connection, 'sleep', token, queryStart, queryEnd),
+      fetchIfGranted(connection, 'workout', token, queryStart, queryEnd)
     ]);
     return { dailySleep, dailyReadiness, dailyActivity, dailyStress, sleep, workout };
   });
@@ -123,21 +150,56 @@ async function syncDays(connection: OuraConnection, startDay: string, endDay: st
   return result.rowsProcessed;
 }
 
-/** Earliest day the Oura account has any sleep or readiness data, or null when it has none. */
-async function findEarliestDay(connection: OuraConnection): Promise<string | null> {
-  const end = latestDay();
-  const documents = await withAccessToken(connection, async (token) => {
-    const [dailySleep, dailyReadiness] = await Promise.all([
-      fetchOuraCollection('daily_sleep', token, OURA_EPOCH, end),
-      fetchOuraCollection('daily_readiness', token, OURA_EPOCH, end)
-    ]);
-    return [...dailySleep, ...dailyReadiness];
-  });
-  const days = documents
+const daysOf = (documents: Record<string, unknown>[]) =>
+  documents
     .map((document) => (typeof document.day === 'string' ? document.day.slice(0, 10) : null))
     .filter((day): day is string => Boolean(day))
     .sort();
-  return days[0] ?? null;
+
+/** How far back to probe daily_activity before the earliest other record, per probe. */
+const ACTIVITY_PROBE_DAYS = 60;
+
+/**
+ * Earliest day the Oura account has any data, or null when it has none. The light endpoints
+ * (sleep, readiness, stress, workouts) are scanned in full. Daily activity documents are large,
+ * so instead of scanning all of them we probe the 60 days before that date, stepping back again
+ * while activity keeps turning up.
+ */
+async function findEarliestDay(connection: OuraConnection): Promise<string | null> {
+  const end = latestDay();
+  return withAccessToken(connection, async (token) => {
+    const light = await Promise.all(
+      ['daily_sleep', 'daily_readiness', 'daily_stress', 'workout'].map((path) =>
+        fetchIfGranted(connection, path, token, OURA_EPOCH, end)
+      )
+    );
+    let earliest: string | null = daysOf(light.flat())[0] ?? null;
+
+    // No light data at all: look for activity-only history in yearly windows, newest first.
+    if (!earliest) {
+      for (let windowEnd = end; windowEnd > OURA_EPOCH; windowEnd = addDays(windowEnd, -365)) {
+        const activity = await fetchIfGranted(connection, 'daily_activity', token, addDays(windowEnd, -365), windowEnd);
+        const days = daysOf(activity);
+        if (days.length === 0) break;
+        earliest = days[0];
+      }
+      return earliest;
+    }
+
+    for (let probes = 0; probes < 60 && earliest > OURA_EPOCH; probes += 1) {
+      const activity = await fetchIfGranted(
+        connection,
+        'daily_activity',
+        token,
+        addDays(earliest, -ACTIVITY_PROBE_DAYS),
+        earliest
+      );
+      const first = daysOf(activity)[0];
+      if (!first || first >= earliest) break;
+      earliest = first;
+    }
+    return earliest;
+  });
 }
 
 export type SyncOutcome = {
