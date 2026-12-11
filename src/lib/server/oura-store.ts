@@ -37,8 +37,9 @@ export type OuraSaveResult = {
 export async function saveOuraDailySummaries(
   userId: string,
   rows: NormalizedOuraDaily[],
-  options: { fileName?: string } = {}
+  options: { fileName?: string; sourceType?: SourceType; importType?: string } = {}
 ): Promise<OuraSaveResult> {
+  const sourceType = options.sourceType ?? SourceType.IMPORT;
   // If the same day appears twice in one payload, the last row wins.
   const byDate = new Map<string, NormalizedOuraDaily & { storedDate: Date }>();
   for (const row of rows) {
@@ -66,25 +67,39 @@ export async function saveOuraDailySummaries(
         temperatureDeviation: row.temperatureDeviation,
         stressScore: row.stressScore
       };
+      // Only the API sync sends these; manual imports leave them undefined (unchanged).
+      const metricOnlyFields = {
+        steps: row.steps,
+        caloriesActive: row.caloriesActive,
+        sleepHours: row.sleepHours
+      };
       const rawPayload = (row.rawPayload ?? {}) as Prisma.InputJsonValue;
 
       await tx.ouraDailySummary.upsert({
         where: { userId_date: { userId, date: row.storedDate } },
-        create: { userId, date: row.storedDate, ...ouraFields, rawPayload, source: 'oura', sourceType: SourceType.IMPORT },
-        update: { ...ouraFields, rawPayload }
+        create: {
+          userId,
+          date: row.storedDate,
+          ...ouraFields,
+          workoutCount: row.workoutCount ?? 0,
+          rawPayload,
+          source: 'oura',
+          sourceType
+        },
+        update: { ...ouraFields, workoutCount: row.workoutCount, rawPayload, sourceType }
       });
 
       await tx.healthMetricDaily.upsert({
         where: { userId_date: { userId, date: row.storedDate } },
-        create: { userId, date: row.storedDate, ...ouraFields, source: 'oura', sourceType: SourceType.IMPORT },
-        update: ouraFields
+        create: { userId, date: row.storedDate, ...ouraFields, ...metricOnlyFields, source: 'oura', sourceType },
+        update: { ...ouraFields, ...metricOnlyFields }
       });
     }
 
     const dataImport = await tx.dataImport.create({
       data: {
         userId,
-        importType: 'oura_daily',
+        importType: options.importType ?? 'oura_daily',
         fileName: options.fileName,
         status: 'Completed',
         rowsProcessed: uniqueRows.length,

@@ -83,22 +83,28 @@ The `postinstall` script runs `prisma generate`, so Vercel builds a fresh Prisma
 
 The Google OAuth client needs `<NEXTAUTH_URL>/api/auth/callback/google` as an authorized redirect URI.
 
-## Oura Credentials
+## Oura sync
 
-Add future Oura credentials to `.env.local`:
+Health OS connects to Oura with OAuth2 (Oura API v2). On the **Oura** page, **Connect Oura** sends you to Oura's consent screen; after you approve, the app imports your full Oura history (newest first, 90 days per step, resuming where it stopped) and then a Vercel Cron job (`vercel.json`, daily at 14:00 UTC) re-syncs at least the last 7 days every morning. **Sync now** runs a sync on demand.
 
-```bash
-OURA_CLIENT_ID=""
-OURA_CLIENT_SECRET=""
-OURA_PERSONAL_ACCESS_TOKEN_ENCRYPTED=""
-TOKEN_ENCRYPTION_KEY=""
-```
+Setup:
 
-Tokens must never be exposed in the frontend. Store encrypted tokens server-side, decrypt only inside server routes/services, persist raw Oura payloads, and then normalize into `OuraDailySummary` and `HealthMetricDaily`.
+1. Create an app at https://developer.ouraring.com (My Applications). Redirect URI: `<NEXTAUTH_URL>/api/oura/callback`.
+2. Set `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`) and `CRON_SECRET` (`openssl rand -hex 32`).
+3. Apply `supabase/migrations/20261211_add_oura_connection.sql` (or `prisma db push` locally).
+
+How it works:
+
+- Tokens live in `OuraConnection`, AES-256-GCM encrypted with `TOKEN_ENCRYPTION_KEY`, and never reach the browser. Oura refresh tokens are single use, so refreshes happen under a row lock and the new refresh token is saved immediately. If Oura rejects it, the connection is marked `needs_reconnect` and the page shows **Reconnect Oura**.
+- Each day merges `daily_sleep`, `daily_readiness`, `daily_activity`, `daily_stress`, `sleep` and `workout` into `OuraDailySummary` (raw payload kept, minus the large per-minute series) and `HealthMetricDaily` (sleep/readiness/activity scores, HRV, lowest heart rate, breathing rate, temperature deviation, sleep hours, steps, active calories). Values you entered yourself, like weight, are never overwritten.
+- `/api/cron/oura-sync` is public to the sign-in proxy but requires `Authorization: Bearer $CRON_SECRET`.
 
 ## API Routes
 
 - `GET /api/health-summary`: read-only AI-ready summary with source-linked deterministic insights.
+- `GET /api/oura/connect`, `GET /api/oura/callback`: Oura OAuth sign-in.
+- `GET /api/oura/status`, `POST /api/oura/sync`, `POST /api/oura/disconnect`: connection status, sync now, disconnect (keeps data).
+- `GET /api/cron/oura-sync`: daily sync for Vercel Cron (CRON_SECRET).
 - `POST /api/oura/import`: validates Oura JSON rows (one object or an array) and upserts them into `OuraDailySummary` and `HealthMetricDaily`, one row per day. Re-importing a day updates it. Each call is logged in `DataImport`.
 - `POST /api/documents/upload`: validates document metadata and returns the private storage target shape.
 

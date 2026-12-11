@@ -42,137 +42,138 @@ enum HealthEventType {
 }
 
 model User {
-  id                 String               @id @default(cuid())
-  email              String               @unique
-  name               String?
-  timezone           String               @default("America/Chicago")
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime             @updatedAt
-  healthMetrics      HealthMetricDaily[]
-  ouraSummaries      OuraDailySummary[]
-  labPanels          LabPanel[]
-  vitals             VitalMeasurement[]
-  medications        Medication[]
-  supplements        Supplement[]
-  workouts           Workout[]
-  documents          HealthDocument[]
-  events             HealthEvent[]
-  symptoms           SymptomLog[]
-  nutritionLogs      NutritionLog[]
-  insights           Insight[]
-  imports            DataImport[]
-  sourceReferences   SourceReference[]
+  id               String              @id @default(cuid())
+  email            String              @unique
+  name             String?
+  timezone         String              @default("America/Chicago")
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  healthMetrics    HealthMetricDaily[]
+  ouraSummaries    OuraDailySummary[]
+  labPanels        LabPanel[]
+  vitals           VitalMeasurement[]
+  medications      Medication[]
+  supplements      Supplement[]
+  workouts         Workout[]
+  documents        HealthDocument[]
+  events           HealthEvent[]
+  symptoms         SymptomLog[]
+  nutritionLogs    NutritionLog[]
+  insights         Insight[]
+  imports          DataImport[]
+  sourceReferences SourceReference[]
+  ouraConnection   OuraConnection?
 }
 
 model HealthMetricDaily {
-  id                    String     @id @default(cuid())
-  userId                String
-  user                  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  date                  DateTime
-  sleepScore            Int?
-  readinessScore        Int?
-  activityScore         Int?
-  hrvMs                 Float?
-  restingHeartRateBpm   Float?
-  respiratoryRate       Float?
-  temperatureDeviation  Float?
-  stressScore           Int?
-  steps                 Int?
-  caloriesActive        Int?
-  sleepHours            Float?
-  weightLb              Float?
-  systolicBp            Int?
-  diastolicBp           Int?
-  dailyNote             String?
-  source                String     @default("manual")
-  sourceType            SourceType @default(MANUAL)
-  createdAt             DateTime   @default(now())
-  updatedAt             DateTime   @updatedAt
+  id                   String     @id @default(cuid())
+  userId               String
+  user                 User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date                 DateTime
+  sleepScore           Int?
+  readinessScore       Int?
+  activityScore        Int?
+  hrvMs                Float?
+  restingHeartRateBpm  Float?
+  respiratoryRate      Float?
+  temperatureDeviation Float?
+  stressScore          Int?
+  steps                Int?
+  caloriesActive       Int?
+  sleepHours           Float?
+  weightLb             Float?
+  systolicBp           Int?
+  diastolicBp          Int?
+  dailyNote            String?
+  source               String     @default("manual")
+  sourceType           SourceType @default(MANUAL)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
 
   @@unique([userId, date])
   @@index([userId, date])
 }
 
 model OuraDailySummary {
-  id                    String     @id @default(cuid())
-  userId                String
-  user                  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  date                  DateTime
-  sleepScore            Int?
-  readinessScore        Int?
-  activityScore         Int?
-  hrvMs                 Float?
-  restingHeartRateBpm   Float?
-  respiratoryRate       Float?
-  temperatureDeviation  Float?
-  stressScore           Int?
-  workoutCount          Int        @default(0)
-  rawPayload            Json
-  source                String     @default("oura")
-  sourceType            SourceType @default(IMPORT)
-  createdAt             DateTime   @default(now())
-  updatedAt             DateTime   @updatedAt
+  id                   String     @id @default(cuid())
+  userId               String
+  user                 User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date                 DateTime
+  sleepScore           Int?
+  readinessScore       Int?
+  activityScore        Int?
+  hrvMs                Float?
+  restingHeartRateBpm  Float?
+  respiratoryRate      Float?
+  temperatureDeviation Float?
+  stressScore          Int?
+  workoutCount         Int        @default(0)
+  rawPayload           Json
+  source               String     @default("oura")
+  sourceType           SourceType @default(IMPORT)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
 
   @@unique([userId, date])
   @@index([userId, date])
 }
 
 model LabPanel {
-  id             String        @id @default(cuid())
-  userId         String
-  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  panelName      String
-  labDate        DateTime
-  provider       String?
-  notes          String?
+  id               String          @id @default(cuid())
+  userId           String
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  panelName        String
+  labDate          DateTime
+  provider         String?
+  notes            String?
   sourceDocumentId String?
-  sourceDocument HealthDocument? @relation(fields: [sourceDocumentId], references: [id])
-  results        LabResult[]
-  source         String        @default("manual")
-  sourceType     SourceType    @default(MANUAL)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  sourceDocument   HealthDocument? @relation(fields: [sourceDocumentId], references: [id])
+  results          LabResult[]
+  source           String          @default("manual")
+  sourceType       SourceType      @default(MANUAL)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
   @@index([userId, labDate])
 }
 
 model LabResult {
-  id             String        @id @default(cuid())
-  panelId        String
-  panel          LabPanel      @relation(fields: [panelId], references: [id], onDelete: Cascade)
-  testName       String
-  value          Float
-  unit           String
-  referenceLow   Float?
-  referenceHigh  Float?
-  referenceText  String?
-  status         String?
-  notes          String?
-  source         String        @default("manual")
-  sourceType     SourceType    @default(MANUAL)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id            String     @id @default(cuid())
+  panelId       String
+  panel         LabPanel   @relation(fields: [panelId], references: [id], onDelete: Cascade)
+  testName      String
+  value         Float
+  unit          String
+  referenceLow  Float?
+  referenceHigh Float?
+  referenceText String?
+  status        String?
+  notes         String?
+  source        String     @default("manual")
+  sourceType    SourceType @default(MANUAL)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
   @@index([testName])
 }
 
 model VitalMeasurement {
-  id             String     @id @default(cuid())
-  userId         String
-  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  measuredAt     DateTime
-  weightLb       Float?
-  bodyFatPct     Float?
-  systolicBp     Int?
-  diastolicBp    Int?
+  id                  String     @id @default(cuid())
+  userId              String
+  user                User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  measuredAt          DateTime
+  weightLb            Float?
+  bodyFatPct          Float?
+  systolicBp          Int?
+  diastolicBp         Int?
   restingHeartRateBpm Float?
-  waistIn        Float?
-  sleepHours     Float?
-  dailyNotes     String?
-  source         String     @default("manual")
-  sourceType     SourceType @default(MANUAL)
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  waistIn             Float?
+  sleepHours          Float?
+  dailyNotes          String?
+  source              String     @default("manual")
+  sourceType          SourceType @default(MANUAL)
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
 
   @@index([userId, measuredAt])
 }
@@ -214,137 +215,162 @@ model Supplement {
 }
 
 model Workout {
-  id             String     @id @default(cuid())
-  userId         String
-  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  workoutAt      DateTime
-  type           String
-  durationMin    Int
-  intensity      String
-  calories       Int?
-  recoveryScore  Int?
-  notes          String?
-  source         String     @default("manual")
-  sourceType     SourceType @default(MANUAL)
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  id            String     @id @default(cuid())
+  userId        String
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutAt     DateTime
+  type          String
+  durationMin   Int
+  intensity     String
+  calories      Int?
+  recoveryScore Int?
+  notes         String?
+  source        String     @default("manual")
+  sourceType    SourceType @default(MANUAL)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
   @@index([userId, workoutAt])
 }
 
 model HealthDocument {
-  id             String             @id @default(cuid())
-  userId         String
-  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title          String
-  category       DocumentCategory
-  fileName       String
-  mimeType       String
-  storagePath    String
-  sizeBytes      Int
-  uploadedAt     DateTime           @default(now())
-  notes          String?
-  labPanels      LabPanel[]
-  source         String             @default("upload")
-  sourceType     SourceType         @default(DOCUMENT)
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  category    DocumentCategory
+  fileName    String
+  mimeType    String
+  storagePath String
+  sizeBytes   Int
+  uploadedAt  DateTime         @default(now())
+  notes       String?
+  labPanels   LabPanel[]
+  source      String           @default("upload")
+  sourceType  SourceType       @default(DOCUMENT)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
 }
 
 model HealthEvent {
-  id             String          @id @default(cuid())
-  userId         String
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  eventAt        DateTime
-  type           HealthEventType
-  title          String
-  description    String?
+  id              String          @id @default(cuid())
+  userId          String
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventAt         DateTime
+  type            HealthEventType
+  title           String
+  description     String?
   relatedRecordId String?
-  source         String          @default("manual")
-  sourceType     SourceType      @default(MANUAL)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  source          String          @default("manual")
+  sourceType      SourceType      @default(MANUAL)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@index([userId, eventAt])
 }
 
 model SymptomLog {
-  id          String     @id @default(cuid())
-  userId      String
-  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  loggedAt    DateTime
-  symptom     String
-  severity    Int
-  notes       String?
-  source      String     @default("manual")
-  sourceType  SourceType @default(MANUAL)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id         String     @id @default(cuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  loggedAt   DateTime
+  symptom    String
+  severity   Int
+  notes      String?
+  source     String     @default("manual")
+  sourceType SourceType @default(MANUAL)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
 }
 
 model NutritionLog {
-  id          String     @id @default(cuid())
-  userId      String
-  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  loggedAt    DateTime
-  summary     String
-  calories    Int?
-  proteinG    Float?
-  carbsG      Float?
-  fatG        Float?
-  notes       String?
-  source      String     @default("manual")
-  sourceType  SourceType @default(MANUAL)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id         String     @id @default(cuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  loggedAt   DateTime
+  summary    String
+  calories   Int?
+  proteinG   Float?
+  carbsG     Float?
+  fatG       Float?
+  notes      String?
+  source     String     @default("manual")
+  sourceType SourceType @default(MANUAL)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
 }
 
 model Insight {
-  id             String     @id @default(cuid())
-  userId         String
-  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  generatedAt    DateTime   @default(now())
-  title          String
-  summary        String
-  severity       String     @default("info")
-  ruleId         String
+  id              String     @id @default(cuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  generatedAt     DateTime   @default(now())
+  title           String
+  summary         String
+  severity        String     @default("info")
+  ruleId          String
   sourceRecordIds String[]
-  source         String     @default("rules-engine")
-  sourceType     SourceType @default(SYSTEM)
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  source          String     @default("rules-engine")
+  sourceType      SourceType @default(SYSTEM)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 }
 
 model DataImport {
-  id           String     @id @default(cuid())
-  userId       String
-  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  importType   String
-  fileName     String?
-  status       String
-  rowsProcessed Int       @default(0)
-  errors       Json?
-  startedAt    DateTime   @default(now())
-  completedAt  DateTime?
-  source       String     @default("upload")
-  sourceType   SourceType @default(IMPORT)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  id            String     @id @default(cuid())
+  userId        String
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  importType    String
+  fileName      String?
+  status        String
+  rowsProcessed Int        @default(0)
+  errors        Json?
+  startedAt     DateTime   @default(now())
+  completedAt   DateTime?
+  source        String     @default("upload")
+  sourceType    SourceType @default(IMPORT)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 }
 
 model SourceReference {
-  id             String     @id @default(cuid())
-  userId         String
-  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  label          String
-  recordType     String
-  recordId       String
-  documentId     String?
-  observedAt     DateTime?
-  source         String
-  sourceType     SourceType
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  id         String     @id @default(cuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label      String
+  recordType String
+  recordId   String
+  documentId String?
+  observedAt DateTime?
+  source     String
+  sourceType SourceType
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
 
   @@index([userId, recordType, recordId])
+}
+
+/// One Oura account linked through OAuth per user. Tokens are AES-256-GCM encrypted
+/// with TOKEN_ENCRYPTION_KEY (see src/lib/security.ts) and never leave the server.
+model OuraConnection {
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ouraUserId            String?
+  accessTokenEncrypted  String
+  refreshTokenEncrypted String
+  accessTokenExpiresAt  DateTime
+  scopes                String?
+  /// "active", or "needs_reconnect" when Oura rejects the refresh token.
+  status                String    @default("active")
+  /// Earliest day Oura has data for; set when the full-history backfill starts.
+  backfillEarliestDate  DateTime?
+  /// Every day on or after this date has been backfilled. Null until the backfill starts.
+  backfillCursor        DateTime?
+  backfillCompletedAt   DateTime?
+  lastSyncAt            DateTime?
+  lastSyncError         String?
+  connectedAt           DateTime  @default(now())
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 }
