@@ -105,7 +105,7 @@ The server encrypts tokens with AES-256-GCM and serializes refreshes with a data
 - Labs groups results by exact marker and unit. Pins last during navigation. References are taken from the panel. The lab form supports multiple markers, reviewed CSV entry and one optional report per panel.
 - My progress saves user-entered targets in browser storage per account. Remove a target by clearing its field and saving. Visit summary supports local printing and PDF via the print dialog. Typed questions are not persisted.
 - Import data reads CSV or JSON daily summaries. CSV headers include `date`, `readiness_score`, `sleep_score`, `sleep_hours`, `hrv_ms` and `resting_heart_rate`. Use YYYY-MM-DD calendar dates.
-- Manual measurements are merged by calendar date, with the latest nonempty manual value taking precedence for each field. The snapshot loads up to 400 daily rows, 500 vitals, 500 workouts, 500 events, 200 documents and 100 imports. Older events may lack metric history.
+- Vitals are merged by calendar date. Blood pressure uses the mean of paired readings for each day. Weight, resting heart rate and sleep use the latest nonempty manual value. The snapshot includes all vitals and up to 400 daily rows, 500 workouts, 500 events, 200 documents and 100 imports. Older events may lack metric history.
 - Run `npm test` for calendar, comparison, lab grouping, access and Oura import tests. Run `npm run lint`, `npm run typecheck` and `npm run build` before merging.
 
 ## API Routes
@@ -153,3 +153,12 @@ Apply `supabase/migrations/20261217_health_journal.sql` once before deploying th
 - **Vault** streams a ZIP containing linked Markdown notes for the full account history, with attachments by choice. Extract the archive and open the parent of the Health OS folder as a vault. Keep handwritten notes in a separate Personal folder. This is a one-way snapshot. Downloaded files are private and unencrypted.
 
 Run `npm test` for the original tests and journal tests. Test with two accounts when available, checking document isolation, upload errors, encrypted settings, preview cancellation, and ZIP extraction. Avoid real health records in fixtures or CI.
+
+## Blood pressure
+
+Apply `supabase/migrations/20261217_blood_pressure.sql` before deploying and regenerate Prisma. Open **Records → Blood pressure** to add, correct or import readings. The authenticated `POST /api/blood-pressure` endpoint checks imports against the current account at preview and again on save.
+
+- Export a comma-delimited CSV with Date, Time, SYS(mmHg), DIA(mmHg), optional Pulse(Beats/Min) and optional Note. Use YYYY-MM-DD or a quoted short English month date and a local clock time to the minute in 12- or 24-hour format. Preview accepts up to 5,000 rows and 1.5 MB.
+- The monitor's date stays on the same calendar day. The local time is stored separately. Cuff pulse is independent of resting heart rate.
+- The date, time, two pressures and pulse identify a reading. Different measurements in the same minute are preserved. A matching row, including one with only a changed note, is skipped. Edit notes in the log. Corrections retain the original CSV identity for future imports.
+- The graph connects measured days and shows their means. Period averages weight each measured day equally. Select a point or use the arrow keys to review individual readings. The vault export includes individual measurements.

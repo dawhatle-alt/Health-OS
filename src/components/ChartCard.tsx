@@ -32,13 +32,15 @@ type Props = {
   keys: Measure[];
   end: string;
   initialDays?: number;
+  pressureDays?: number;
   events?: Set<string>;
   selected?: string;
   onSelect?: (date: string) => void;
 };
 
-export function ChartCard({ title, rows, keys, end, events, initialDays = 30, selected, onSelect }: Props) {
-  const [days, setDays] = useState(initialDays);
+export function ChartCard({ title, rows, keys, end, events, initialDays = 30, pressureDays, selected, onSelect }: Props) {
+  const [range, setDays] = useState(initialDays);
+  const days = pressureDays ?? range;
   const [cursor, setCursor] = useState(end);
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(340);
@@ -59,15 +61,24 @@ export function ChartCard({ title, rows, keys, end, events, initialDays = 30, se
   const height = width < 500 ? 222 : 254;
   const left = 48, right = Math.max(left + 1, width - 18), top = 16, bottom = height - 42;
   const min = Math.min(...values), max = Math.max(...values);
-  const precision = keys.every(k => measures[k][1] === 'pt') ? 1 : 0.1;
+  const precision = pressureDays || keys.every(k => measures[k][1] === 'pt') ? 1 : 0.1;
   const step = values.length ? Math.max(precision, Math.ceil((max - min) / (3 * precision)) * precision) : 1;
   const low = values.length ? Math.floor(min / step) * step - (min === max ? step : 0) : 0;
   const ticks = values.length ? Math.max(2, Math.ceil((max - low) / step)) : 3;
   const x = (i: number) => left + (right - left) * i / (days - 1);
   const y = (v: number) => bottom - (v - low) / (step * ticks) * (bottom - top);
-  const n = width < 280 ? 2 : width < 360 ? 3 : width < 500 ? 4 : 5;
+  const n = Math.min(days, width < 280 ? 2 : width < 360 ? 3 : width < 500 ? 4 : 5);
   const label = (key: Measure) => measures[key][0];
   const summary = keys.map(k => label(k) + ' ' + (current[k] == null ? '—' : number(current[k]) + ' ' + measures[k][1])).join(', ');
+
+  function explore(i: number) {
+    if (pressureDays) {
+      const observed = points.flatMap((p, j) => p.systolicBp == null ? [] : [j]);
+      if (!observed.length) return;
+      i = observed.reduce((a, b) => Math.abs(i - a) <= Math.abs(i - b) ? a : b);
+    }
+    select(points[i].date);
+  }
 
   function select(day: string) {
     setCursor(day);
@@ -77,13 +88,13 @@ export function ChartCard({ title, rows, keys, end, events, initialDays = 30, se
   return <article className="hos-pane hos-chartpane">
     <div className="hos-between">
       <h2>{title}</h2>
-      <div className="hos-ranges" role="group" aria-label="Time range">
+      {!pressureDays && <div className="hos-ranges" role="group" aria-label="Time range">
         {[7, 30, 90, 365].map(d => <button key={d} aria-pressed={days === d}
           aria-label={d + ' days'} onClick={() => {
             setDays(d);
             if (days - pos > d) select(end);
           }}>{d === 365 ? '1Y' : d + 'D'}</button>)}
-      </div>
+      </div>}
     </div>
     <div className="hos-legend">{keys.map(k =>
       <span key={k} style={tone(color(k))}>{label(k)} ({measures[k][1]})</span>)}</div>
@@ -102,20 +113,23 @@ export function ChartCard({ title, rows, keys, end, events, initialDays = 30, se
           {Array.from({ length: n }, (_, j) => {
             const i = Math.round(j * (days - 1) / (n - 1));
             return <text key={i} x={x(i)} y={height - 10} textAnchor={!j ? 'start' : j === n - 1 ? 'end' : 'middle'}>
-              {formatDate(points[i].date)}
+              {days > 365 ? points[i].date.slice(0, 7) : formatDate(points[i].date)}
             </text>;
           })}
           {keys.map((k, j) => {
             const series = points.map(r => r[k]);
-            const path = line(series, x, y);
+            // In the BP overview connect only measured days. Keep real calendar spacing.
+            const path = pressureDays
+              ? series.flatMap((v, i) => v == null ? [] : [x(i) + ',' + y(v)]).map((xy, i) => (i ? 'L' : 'M') + xy).join(' ')
+              : line(series, x, y);
             return <g key={k}>
-              {!j && series.every(v => v != null) && <path fill={'url(#' + fill + ')'}
+              {!pressureDays && !j && series.every(v => v != null) && <path fill={'url(#' + fill + ')'}
                 d={path + ' L' + right + ',' + bottom + ' H' + left + 'Z'} />}
               <path d={path} stroke={color(k)} strokeWidth="3" strokeLinecap="round" fill="none"
                 strokeDasharray={j ? '6 5' : undefined} strokeLinejoin="round" />
-              {series.map((v, i) => v != null && ((keys.length === 1 && days <= 30) ||
+              {series.map((v, i) => v != null && (pressureDays || (keys.length === 1 && days <= 30) ||
                 (series[i - 1] == null && series[i + 1] == null)) &&
-                <circle key={i} cx={x(i)} cy={y(v)} r="3.25" fill={color(k)} />)}
+                <circle key={i} cx={x(i)} cy={y(v)} r={pressureDays && pressureDays > 180 ? 2.25 : 3.25} fill={color(k)} />)}
             </g>;
           })}
           {events && points.map((p, i) => events.has(p.date) &&
@@ -125,7 +139,16 @@ export function ChartCard({ title, rows, keys, end, events, initialDays = 30, se
             r="6" fill={color(k)} stroke="var(--paper, currentColor)" strokeWidth="2.5" />)}
         </svg>
         <input type="range" min={0} max={days - 1} value={pos} aria-label="Explore daily readings"
-          aria-valuetext={current.date + ', ' + summary} onChange={e => select(points[e.target.valueAsNumber].date)} />
+          aria-valuetext={current.date + ', ' + summary} onChange={e => explore(e.target.valueAsNumber)}
+          onClick={e => { if (pressureDays) explore(e.currentTarget.valueAsNumber); }}
+          onKeyDown={e => {
+            if (!pressureDays || !['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp'].includes(e.key)) return;
+            e.preventDefault();
+            const step = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1;
+            for (let i = pos + step; i >= 0 && i < days; i += step) {
+              if (points[i].systolicBp != null) { select(points[i].date); break; }
+            }
+          }} />
       </>}
     </div>
     <div className="hos-caption" aria-live="polite">

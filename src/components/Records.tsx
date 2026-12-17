@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowRight, Printer } from 'lucide-react';
+import { clockLabel } from '@/lib/blood-pressure';
 import { useColorMode } from '@/app/providers';
 import { deterministicInsights } from '@/lib/insights';
 import { formatDate, latest, markers, measures, number, offset, windowStats, type Measure } from '@/lib/health';
@@ -176,13 +177,14 @@ export function Records() {
     </>}
     {page === 'vitals' && <>
       <div className="hos-tags"><Link href="/trends?metric=weightLb">Weight trend</Link>
-        <Link href="/trends?metric=systolicBp">Blood pressure trends</Link></div>
-      {!data.vitals.length && <p>No manual measurements recorded.</p>}
+        <Link href="/blood-pressure">Blood pressure log &amp; trends</Link></div>
+      {!data.vitals.length && <p>No measurements recorded.</p>}
       <div className="hos-vitals">{[...data.vitals].reverse().map(v => <article className="hos-pane" key={v.id}>
-        <div className="hos-overline">{formatDate(v.measuredAt, true)}</div>
+        <div className="hos-overline">{formatDate(v.measuredAt, true)} {clockLabel(v.bpTime)}</div>
         <h2>{[v.weightLb != null && v.weightLb + ' lb', v.systolicBp != null && v.systolicBp + '/' + (v.diastolicBp ?? '—') + ' mmHg',
           v.sleepHours != null && v.sleepHours + ' h sleep'].filter(Boolean).join(' · ')}</h2>
         <p className="hos-note">{[v.bodyFatPct != null && v.bodyFatPct + '% body fat', v.waistIn != null && v.waistIn + ' in waist',
+          v.cuffPulseBpm != null && 'Cuff pulse ' + v.cuffPulseBpm + ' bpm',
           v.restingHeartRateBpm != null && v.restingHeartRateBpm + ' bpm', v.dailyNotes].filter(Boolean).join(' · ')}</p>
       </article>)}</div>
     </>}

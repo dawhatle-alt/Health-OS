@@ -136,7 +136,7 @@ export function DashboardView() {
       })}
     </section>}
     <div className="hos-tags">
-      <Link href="/insights">What changed</Link><Link href="/goals">My progress</Link>
+      <Link href="/blood-pressure">Blood pressure</Link><Link href="/insights">What changed</Link><Link href="/goals">My progress</Link>
       <Link href="/visit">Visit summary</Link><Link href="/imports">Import data</Link>
     </div>
   </>;

@@ -28,7 +28,7 @@ export async function getDashboardData(fullHistory = false): Promise<Snapshot> {
           date: true, sleepScore: true, readinessScore: true, activityScore: true, hrvMs: true,
           restingHeartRateBpm: true, weightLb: true, systolicBp: true, diastolicBp: true, sleepHours: true }
       }),
-      prisma.vitalMeasurement.findMany({ where, orderBy: [{ measuredAt: 'desc' }, { createdAt: 'desc' }], take: fullHistory ? undefined : 500 }),
+      prisma.vitalMeasurement.findMany({ where, orderBy: [{ measuredAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }] }),
       prisma.labPanel.findMany({ where, include: { results: true }, orderBy: { labDate: 'asc' } }),
       prisma.medication.findMany({ where, orderBy: { startDate: 'desc' } }),
       prisma.supplement.findMany({ where, orderBy: { startDate: 'desc' } }),
@@ -45,7 +45,8 @@ export async function getDashboardData(fullHistory = false): Promise<Snapshot> {
     ]);
 
   const vitals = measurements.reverse().map(v => ({
-    id: v.id, measuredAt: iso(v.measuredAt), weightLb: v.weightLb ?? undefined,
+    id: v.id, measuredAt: iso(v.measuredAt), bpTime: v.bpTime ?? undefined,
+    cuffPulseBpm: v.cuffPulseBpm ?? undefined, bpImported: v.source === 'bp-csv', weightLb: v.weightLb ?? undefined,
     bodyFatPct: v.bodyFatPct ?? undefined, systolicBp: v.systolicBp ?? undefined,
     diastolicBp: v.diastolicBp ?? undefined, sleepHours: v.sleepHours ?? undefined,
     restingHeartRateBpm: v.restingHeartRateBpm ?? undefined, waistIn: v.waistIn ?? undefined,

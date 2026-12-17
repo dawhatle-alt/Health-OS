@@ -1,3 +1,4 @@
+import { clockLabel, dailyPressure } from './blood-pressure';
 import type { HealthDocument, HealthEvent, LabPanel, ProtocolItem, VitalMeasurement, Workout } from './types';
 
 export const measures = {
@@ -93,10 +94,14 @@ export function mergeVitals(metrics: Reading[], vitals: VitalMeasurement[]) {
   for (const vital of vitals) {
     const date = vital.measuredAt;
     const row: Reading = days.get(date) ?? { date };
-    for (const key of ['weightLb', 'systolicBp', 'diastolicBp', 'restingHeartRateBpm', 'sleepHours'] as const) {
+    for (const key of ['weightLb', 'restingHeartRateBpm', 'sleepHours'] as const) {
       if (vital[key] != null) row[key] = vital[key];
     }
     days.set(date, row);
+  }
+  // Give each measured day one point, regardless of how often the cuff was used.
+  for (const { date, systolicBp, diastolicBp } of dailyPressure(vitals)) {
+    days.set(date, { ...days.get(date), date, systolicBp, diastolicBp });
   }
   return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -126,6 +131,7 @@ export function timeline(data: Snapshot): HealthEvent[] {
   for (const p of data.panels) add(p.id, p.labDate, 'Lab panel', p.panelName, p.results.length + ' markers · ' + p.provider);
   for (const v of data.vitals) {
     const detail = [
+      clockLabel(v.bpTime), v.cuffPulseBpm != null && 'Cuff pulse ' + v.cuffPulseBpm + ' bpm',
       v.weightLb != null && v.weightLb + ' lb',
       v.systolicBp != null && v.diastolicBp != null && v.systolicBp + '/' + v.diastolicBp + ' mmHg',
       v.sleepHours != null && v.sleepHours + ' h sleep', v.dailyNotes

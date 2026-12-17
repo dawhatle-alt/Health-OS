@@ -1175,3 +1175,48 @@ a {
   .health .hos-laboptions { max-height: 190px; }
   .health .journal-columns:has(form) > form { grid-row: 1; }
 }
+
+/* Blood pressure */
+.health .bp-summary, .health .bp-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.health .bp-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.health .bp-fields input { min-width: 0; width: 100%; }
+.health .bp-summary h2 {
+  margin: 8px 0 5px;
+  font-size: clamp(20px, 2.7cqw, 32px);
+  font-variant-numeric: tabular-nums;
+}
+.health .bp-summary small, .health .bp-row small {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+.health .bp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.health .bp-row small { display: block; margin-top: 4px; }
+.health .bp-row p { grid-column: 1 / -1; overflow-wrap: anywhere; white-space: pre-wrap; }
+.health .bp-row button, .health .bp-actions button { min-width: 44px; min-height: 44px; }
+.health .bp-actions { gap: 16px; }
+.health .bp-preview { max-width: 100%; }
+@container healthos (max-width: 660px) {
+  .health .bp-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .health .bp-summary article:last-child { grid-column: 1 / -1; }
+  .health .bp-summary article:not(:last-child) small { display: block; }
+  .health .bp-row { font-size: 14px; column-gap: 8px; }
+  .health .bp-row small { font-size: 12px; }
+  .health .bp-fields input { font-size: 16px; }
+}
+@container healthos (max-width: 390px) {
+  .health .bp-fields, .health .bp-summary { grid-template-columns: minmax(0, 1fr); }
+  .health .bp-summary article:not(:last-child) small { display: inline; }
+}
