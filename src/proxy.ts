@@ -4,16 +4,20 @@ import { isAllowedEmail } from '@/lib/auth';
 
 /**
  * Next.js 16 proxy (formerly middleware): every page and API route requires a
- * signed-in, allowlisted user. Only the sign-in page, NextAuth's own routes and
- * static assets are public (see config.matcher).
+ * signed-in, allowlisted user except the two public policy pages below,
+ * sign-in, NextAuth routes and static assets (see config.matcher).
  */
 export async function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  if (pathname === '/privacy' || pathname === '/terms') {
+    return NextResponse.next();
+  }
+
   const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
   if (token && isAllowedEmail(token.email)) {
     return NextResponse.next();
   }
 
-  const { pathname, search } = request.nextUrl;
   if (pathname.startsWith('/api/')) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
