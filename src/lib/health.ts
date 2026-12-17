@@ -9,7 +9,10 @@ export const measures = {
   activityScore: ['Activity', 'pt', 'sea'],
   sleepHours: ['Sleep time', 'h', 'violet'],
   systolicBp: ['Systolic BP', 'mmHg', 'rose'],
-  diastolicBp: ['Diastolic BP', 'mmHg', 'sea']
+  diastolicBp: ['Diastolic BP', 'mmHg', 'sea'],
+  temperatureDeviation: ['Temperature change', '°', 'hot'],
+  respiratoryRate: ['Respiratory rate', 'breaths/min', 'tone'],
+  stressScore: ['Stress score', 'pt', 'violet']
 } as const;
 
 export type Measure = keyof typeof measures;
@@ -23,6 +26,7 @@ export type Snapshot = {
   source: 'demo' | 'database';
   account: string;
   today: string;
+  greeting: string;
   metrics: Reading[];
   vitals: VitalMeasurement[];
   panels: Panel[];

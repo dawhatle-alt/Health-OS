@@ -23,7 +23,9 @@ export async function getDashboardData(): Promise<Snapshot> {
     await Promise.all([
       prisma.healthMetricDaily.findMany({
         where, orderBy: { date: 'desc' }, take: 400,
-        select: { date: true, sleepScore: true, readinessScore: true, activityScore: true, hrvMs: true,
+        select: {
+          temperatureDeviation: true, respiratoryRate: true, stressScore: true,
+          date: true, sleepScore: true, readinessScore: true, activityScore: true, hrvMs: true,
           restingHeartRateBpm: true, weightLb: true, systolicBp: true, diastolicBp: true, sleepHours: true }
       }),
       prisma.vitalMeasurement.findMany({ where, orderBy: [{ measuredAt: 'desc' }, { createdAt: 'desc' }], take: 500 }),
@@ -44,9 +46,14 @@ export async function getDashboardData(): Promise<Snapshot> {
     restingHeartRateBpm: v.restingHeartRateBpm ?? undefined, waistIn: v.waistIn ?? undefined,
     dailyNotes: v.dailyNotes ?? undefined
   }));
+  const now = new Date();
+  const hour = Number(new Intl.DateTimeFormat('en-GB', {
+    timeZone: user.timezone, hour: '2-digit', hourCycle: 'h23'
+  }).format(now));
   return {
+    greeting: hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening',
     source: 'database', account: userId,
-    today: new Intl.DateTimeFormat('sv-SE', { timeZone: user.timezone }).format(new Date()),
+    today: new Intl.DateTimeFormat('sv-SE', { timeZone: user.timezone }).format(now),
     metrics: mergeVitals(daily.reverse().map(row => ({ ...row, date: iso(row.date) })), vitals),
     vitals,
     medications: drugs.map(regimen), supplements: supplements.map(regimen),

@@ -117,10 +117,12 @@ export function Imports() {
   const { data } = useHealth();
   const { busy, message, setMessage, submit } = useSubmit();
   const [file, setFile] = useState<File>();
+  const [reading, setReading] = useState(false);
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!file) return;
+    if (!file || busy || reading) return;
     const form = e.currentTarget;
+    setReading(true);
     try {
       const records = await readFile(file);
       if (await submit('oura/import', records, file.name)) {
@@ -128,6 +130,8 @@ export function Imports() {
       }
     } catch (error) {
       setMessage(error instanceof SyntaxError ? 'Invalid JSON.' : String(error));
+    } finally {
+      setReading(false);
     }
   }
   return <>
@@ -137,9 +141,9 @@ export function Imports() {
         <h2>Oura daily summaries</h2>
         <p>Choose CSV or JSON with a date (YYYY-MM-DD) and one or more of sleep_score, readiness_score,
           activity_score, hrv_ms, resting_heart_rate or sleep_hours. Reimporting a date updates the fields supplied.</p>
-        <label>File<input type="file" required accept=".json,.csv" disabled={busy}
+        <label>File<input type="file" required accept=".json,.csv" disabled={busy || reading}
           onChange={e => { setFile(e.target.files?.[0]); setMessage(''); }} /></label>
-        <button className="hos-action" disabled={busy || !file}>{busy ? 'Importing…' : 'Import readings'}</button>
+        <button className="hos-action" disabled={busy || reading || !file}>{busy ? 'Importing…' : 'Import readings'}</button>
         <p role="status">{message}</p>
       </form>}
     <section className="hos-pane"><h2>Import history</h2>

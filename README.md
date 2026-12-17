@@ -7,11 +7,11 @@ It is not for diagnosis or medical advice. It organizes personal data, tracks tr
 ## Stack
 
 - Next.js App Router + TypeScript
-- Material UI with a premium admin-dashboard layout
+- Material UI theme and responsive CSS for the health workspace
 - Tailwind CSS available for utility styling
 - Prisma ORM with PostgreSQL
 - Supabase-ready database, auth, and storage hooks
-- Recharts for dashboard visualization
+- Interactive SVG trends, calendar-day comparisons and a canvas waveform
 - Zod for import and upload validation
 - NextAuth (Google sign-in) with an email allowlist
 
@@ -55,7 +55,7 @@ npm run prisma:migrate
 npm run prisma:seed
 ```
 
-The dashboard reads `HealthMetricDaily` from the database and falls back to the bundled demo data when `DATABASE_URL` is unset, the database can't be reached, or there are no rows yet. Imports and dashboard reads belong to the signed-in Google account: the first sign-in creates a `User` row for that email, and each account only sees its own data. If you imported data earlier under the old `HEALTH_OS_OWNER_EMAIL` setting, it shows up automatically when you sign in with that same email. `prisma:seed` only touches the `demo@health-os.local` account, which nobody signs in as.
+The signed-in area uses a shared account snapshot. Without `DATABASE_URL`, it displays a labeled, read-only demo. With a database, new accounts show empty states, and failed reads show a retry screen. Imports and dashboard reads belong to the signed-in Google account: the first sign-in creates a `User` row for that email, and each account only sees its own data. If you imported data earlier under the old `HEALTH_OS_OWNER_EMAIL` setting, it shows up automatically when you sign in with that same email. `prisma:seed` only touches the `demo@health-os.local` account, which nobody signs in as.
 
 The Prisma schema includes:
 
@@ -96,9 +96,22 @@ TOKEN_ENCRYPTION_KEY=""
 
 Tokens must never be exposed in the frontend. Store encrypted tokens server-side, decrypt only inside server routes/services, persist raw Oura payloads, and then normalize into `OuraDailySummary` and `HealthMetricDaily`.
 
+## Using the workspace
+
+- Today shows the latest recorded day. A readiness dial appears only with a score for that date. Weekly deltas require a reading exactly seven days earlier.
+- Select a metric to open Trends. Choose a range, pick an end date and drag across the chart or use the arrow keys to inspect a day. Missing days stay blank.
+- The menu searches sections and record titles. Timeline compares separate 30-day windows before and after each event, excluding the event itself. The counts indicate how much data is available.
+- Labs groups results by exact marker and unit. Pins last during navigation. References are taken from the panel. Documents are metadata only.
+- My progress saves user-entered targets in browser storage per account. Remove a target by clearing its field and saving. Visit summary supports local printing and PDF via the print dialog. Typed questions are not persisted.
+- Import data reads CSV or JSON daily summaries. CSV headers include `date`, `readiness_score`, `sleep_score`, `sleep_hours`, `hrv_ms` and `resting_heart_rate`. Use YYYY-MM-DD calendar dates. There is no background Oura sync.
+- Manual measurements are merged by calendar date, with the latest nonempty manual value taking precedence for each field. The snapshot loads up to 400 daily rows, 500 vitals, 500 workouts, 500 events, 200 documents and 100 imports. Older events may lack metric history.
+- Run `npm test` for calendar, comparison, lab grouping and missing-data tests. Run `npm run lint`, `npm run typecheck` and `npm run build` before merging.
+
 ## API Routes
 
-- `GET /api/health-summary`: read-only AI-ready summary with source-linked deterministic insights.
+- `POST /api/records` adds one manual vital, workout, timeline event, lab result, medication or supplement to the signed-in account. Each manual lab entry creates a single-result panel.
+
+- `GET /api/health-summary`: read-only summary with date-linked weekly comparisons and an explicit data source.
 - `POST /api/oura/import`: validates Oura JSON rows (one object or an array) and upserts them into `OuraDailySummary` and `HealthMetricDaily`, one row per day. Re-importing a day updates it. Each call is logged in `DataImport`.
 - `POST /api/documents/upload`: validates document metadata and returns the private storage target shape.
 

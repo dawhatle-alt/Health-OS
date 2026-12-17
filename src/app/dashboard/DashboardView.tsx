@@ -69,7 +69,7 @@ function summary(rows: Reading[], date: string) {
     const suffix = unit === 'pt' ? (Math.abs(diff) === 1 ? 'point' : 'points') : unit;
     return [label + (diff > 0 ? ' rose ' : ' fell ') + Math.abs(diff) + ' ' + suffix + '.'];
   });
-  return statements.length ? 'This week · ' + statements.slice(0, 2).join(' ') :
+  return statements.length ? 'Over seven days · ' + statements.slice(0, 2).join(' ') :
     'Your latest readings are ready. Weekly comparisons appear when the same day last week is available.';
 }
 
@@ -83,7 +83,7 @@ export function DashboardView() {
   const end = metrics.at(-1)?.date;
   const score = metrics.at(-1)?.readinessScore;
   const focus = (['readinessScore', 'sleepScore', 'weightLb', 'hrvMs', 'restingHeartRateBpm', 'activityScore',
-    'sleepHours', 'systolicBp', 'diastolicBp'] as const).find(key => metrics.at(-1)?.[key] != null);
+    'sleepHours', 'systolicBp', 'diastolicBp', 'temperatureDeviation', 'respiratoryRate', 'stressScore'] as const).find(key => metrics.at(-1)?.[key] != null);
   const first = name.trim().split(' ')[0];
   const groups = markers(data.panels);
   const link = data.source === 'demo' ? '/trends' : '/imports';
@@ -93,9 +93,9 @@ export function DashboardView() {
       <Wave />
       <div className="hos-brief">
         <div className="hos-date"><Sunrise />{end ? 'Latest readings · ' + formatDate(end, true) : 'Your daily brief'}</div>
-        <h1>{end ? 'Good morning' : 'Welcome'}{first && <>, <em>{first}</em></>}.</h1>
+        <h1>{end ? data.greeting : 'Welcome'}{first && <>, <em>{first}</em></>}.</h1>
         <p>{end ? summary(metrics, end) : 'Import Oura data or log a measurement to see your first trends.'}</p>
-        <Link className="hos-action" href={end ? '/trends?range=7&metric=' + focus + '&day=' + end : link}>
+        <Link className="hos-action" href={end ? '/trends?range=7&metric=' + (focus ?? 'readinessScore') + '&day=' + end : link}>
           {end ? 'See the week' : 'Import data'} <ArrowRight />
         </Link>
       </div>

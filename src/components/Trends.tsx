@@ -12,7 +12,6 @@ import { Heading, useHealth } from './AppFrame';
 export function EventList({ items, select, active }: {
   items: HealthEvent[]; select?: (e: HealthEvent) => void; active?: string;
 }) {
-  const { events } = useHealth();
   if (!items.length) return <p className="hos-note">No timeline entries here.</p>;
   return <>{items.map(e => {
     const Icon = e.type === 'Workout' ? Dumbbell : e.type === 'Vital' ? HeartPulse :
@@ -25,7 +24,7 @@ export function EventList({ items, select, active }: {
     </>;
     return select ? <button key={e.id} className="hos-listbutton" aria-pressed={active === e.id}
       onClick={() => select(e)}>{content}</button> :
-      <Link key={e.id} className="hos-listbutton" href={'/timeline?event=' + events.indexOf(e)}>{content}</Link>;
+      <Link key={e.id} className="hos-listbutton" href={'/timeline?event=' + encodeURIComponent(e.id)}>{content}</Link>;
   })}</>;
 }
 
@@ -93,10 +92,11 @@ export function Timeline() {
 function History() {
   const { events, data } = useHealth();
   const params = useSearchParams();
-  const [id, setId] = useState(events[Number(params.get('event'))]?.id);
+  const index = Math.max(0, events.findIndex(e => e.id === params.get('event')));
+  const [id, setId] = useState(events[index]?.id);
   const [filter, setFilter] = useState('All');
   const [metric, setMetric] = useState<Measure>('readinessScore');
-  const [limit, setLimit] = useState(Math.max(12, (Number(params.get('event')) || 0) + 1));
+  const [limit, setLimit] = useState(Math.max(12, index + 1));
   const filtered = events.filter(e => filter === 'All' || e.type === filter);
   const item = filtered.find(e => e.id === id) ?? filtered[0];
   const stats = item && around(data.metrics, metric, item.eventAt);

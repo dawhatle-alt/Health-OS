@@ -149,7 +149,8 @@ export function Records() {
   const type = ({ oura: '', vitals: 'vital', workouts: 'workout', documents: '',
     medications: 'medication', supplements: 'supplement' })[page];
   const rows = page === 'oura' ? data.metrics.filter(r =>
-    r.readinessScore != null || r.sleepScore != null || r.activityScore != null || r.hrvMs != null) : [];
+    r.readinessScore != null || r.sleepScore != null || r.activityScore != null || r.hrvMs != null ||
+    r.stressScore != null || r.respiratoryRate != null || r.temperatureDeviation != null || r.restingHeartRateBpm != null || r.sleepHours != null) : [];
   const sessions = data.workouts;
   const kind = page === 'medications' || page === 'supplements' ? page : null;
   return <>
@@ -158,15 +159,16 @@ export function Records() {
       {headings[page]}
     </Heading>
     {page === 'oura' && <>
-      <div className="hos-pane"><h2>{rows.length} recorded days</h2>
-        <p className="hos-note">{rows.length ? 'Latest reading · ' + formatDate(rows.at(-1)!.date, true) : 'No Oura readings yet.'} · Manual file imports</p>
+      <div className="hos-pane"><h2>{rows.length} days with readings</h2>
+        <p className="hos-note">{rows.length ? 'Latest reading · ' + formatDate(rows.at(-1)!.date, true) : 'No readings yet.'} · Daily summaries include manual measurements</p>
         <Link className="hos-link" href="/trends">Explore trends <ArrowRight /></Link>
       </div>
       <div className="hos-pane hos-table"><table>
-        <thead><tr>{['Date', 'Sleep score', 'Readiness', 'HRV (ms)', 'Resting HR (bpm)', 'Activity'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+        <thead><tr>{['Date', 'Sleep score', 'Readiness', 'HRV (ms)', 'Resting HR (bpm)', 'Activity', 'Temp change (°)', 'Breaths/min', 'Sleep (h)', 'Stress'].map(h => <th key={h}>{h}</th>)}</tr></thead>
         <tbody>{[...rows].reverse().map(r => <tr key={r.date}>
           <td>{r.date}</td><td>{r.sleepScore ?? '—'}</td><td>{r.readinessScore ?? '—'}</td>
           <td>{r.hrvMs ?? '—'}</td><td>{r.restingHeartRateBpm ?? '—'}</td><td>{r.activityScore ?? '—'}</td>
+          <td>{r.temperatureDeviation ?? '—'}</td><td>{r.respiratoryRate ?? '—'}</td><td>{r.sleepHours ?? '—'}</td><td>{r.stressScore ?? '—'}</td>
         </tr>)}</tbody>
       </table></div>
     </>}

@@ -15,7 +15,8 @@ export type NormalizedOuraDaily = {
 };
 
 export function normalizeOuraDailyPayload(payload: unknown): NormalizedOuraDaily {
-  const record = payload as Record<string, unknown>;
+  const record = Object.fromEntries(Object.entries(payload as Record<string, unknown>)
+    .filter(([, value]) => value != null && !(typeof value === 'string' && !value.trim())));
   const parsed = ouraDailyImportSchema.parse({
     date: record.date ?? record.day,
     sleepHours: record.sleepHours ?? record.sleep_hours,

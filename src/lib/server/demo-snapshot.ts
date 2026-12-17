@@ -3,7 +3,7 @@ import type { Snapshot } from '../health';
 
 export function demoSnapshot(): Snapshot {
   return {
-    source: 'demo', today: demo.latestMetric.date, account: 'demo',
+    source: 'demo', greeting: 'Good morning', today: demo.latestMetric.date, account: 'demo',
     metrics: demo.dailyMetrics, panels: demo.labPanels.map(p => ({
       ...p, documentId: p.id === 'panel-2026-06' ? 'doc-1' : undefined
     })),

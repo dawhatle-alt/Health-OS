@@ -44,8 +44,8 @@ function Navigation({ close }: { close: () => void }) {
     ...Array.from(markers(data.panels).values(), (group, i) => ({
       text: group[0].testName + ' · Labs', href: '/labs?marker=' + i
     })),
-    ...events.map((evt, i) => ({
-      text: evt.title + ' · ' + evt.eventAt, href: '/timeline?event=' + i
+    ...events.map(evt => ({
+      text: evt.title + ' · ' + evt.eventAt, href: '/timeline?event=' + encodeURIComponent(evt.id)
     })),
     ...data.documents.map(doc => ({ text: doc.fileName, href: '/documents' })),
     ...data.vitals.map(v => ({ text: 'Vitals · ' + v.measuredAt + ' ' + (v.dailyNotes ?? ''), href: '/vitals' }))
@@ -59,7 +59,7 @@ function Navigation({ close }: { close: () => void }) {
       <button className="hos-round" onClick={close} aria-label="Close menu"><X /></button>
     </div>
     <label className="hos-row"><Search />
-      <input autoFocus placeholder="Find a page, marker or record" aria-label="Search Health OS"
+      <input placeholder="Find a page, marker or record" aria-label="Search Health OS"
         value={query} onChange={e => setQuery(e.target.value)} />
     </label>
     {results.length > 0 && <div><h3>Records</h3>{results.map((r, i) =>
@@ -106,7 +106,10 @@ export function AppFrame({ data, name, children }: { data: Snapshot; name: strin
           </div>
         </header>
         {menu && <dialog className="hos-dialog" aria-label="Navigation" ref={node => {
-          if (node && !node.open) node.showModal();
+          if (node && !node.open) {
+            node.showModal();
+            node.querySelector('input')?.focus();
+          }
         }} onCancel={() => setMenu(false)} onClick={e => { if (e.target === e.currentTarget) setMenu(false); }}>
           <Navigation close={() => setMenu(false)} />
         </dialog>}
