@@ -3,13 +3,12 @@ import { getToken } from 'next-auth/jwt';
 import { isAllowedEmail } from '@/lib/auth';
 
 /**
- * Next.js 16 proxy (formerly middleware): every page and API route requires a
- * signed-in, allowlisted user except the two public policy pages below,
- * sign-in, NextAuth routes and static assets (see config.matcher).
+ * Policy pages are public. The Oura cron handler verifies CRON_SECRET itself.
+ * All other matched pages and APIs require a signed-in, allowlisted user.
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (pathname === '/privacy' || pathname === '/terms') {
+  if (pathname === '/privacy' || pathname === '/terms' || pathname === '/api/cron/oura-sync') {
     return NextResponse.next();
   }
 

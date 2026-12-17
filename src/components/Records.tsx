@@ -8,6 +8,7 @@ import { useColorMode } from '@/app/providers';
 import { deterministicInsights } from '@/lib/insights';
 import { formatDate, latest, markers, measures, number, offset, windowStats, type Measure } from '@/lib/health';
 import { Heading, useHealth } from './AppFrame';
+import { OuraConnectionCard } from './OuraConnectionCard';
 
 export function Insights() {
   const { data } = useHealth();
@@ -159,6 +160,7 @@ export function Records() {
       {headings[page]}
     </Heading>
     {page === 'oura' && <>
+      {data.source === 'database' && <OuraConnectionCard />}
       <div className="hos-pane"><h2>{rows.length} days with readings</h2>
         <p className="hos-note">{rows.length ? 'Latest reading · ' + formatDate(rows.at(-1)!.date, true) : 'No readings yet.'} · Daily summaries include manual measurements</p>
         <Link className="hos-link" href="/trends">Explore trends <ArrowRight /></Link>
@@ -232,7 +234,7 @@ export function Settings() {
       </div>
       <h3>Data source</h3>
       <p>{data.source === 'demo' ? 'Demo data · No database connected. Records are read-only.' :
-        'Private account · Manual entries and Oura file imports.'}</p>
+        'Private account · Manual entries, Oura file imports and optional Oura sync.'}</p>
       <p>Lab pins last while you navigate. Your targets and theme are stored on this device.</p>
       <Link href="/imports" className="hos-link">Import history <ArrowRight /></Link>
       <h3>Privacy and terms</h3>

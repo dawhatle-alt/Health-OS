@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NextRequest } from 'next/server';
 import { proxy } from '../src/proxy';
+import { GET as cronSync } from '../src/app/api/cron/oura-sync/route';
+import { normalizeOuraDailyPayload } from '../src/lib/oura';
+import { mergeOuraCollections } from '../src/lib/oura-api-mapping';
+import { isValidOuraDate } from '../src/lib/server/oura-store';
 import { around, calendar, latest, markers, mergeVitals, offset, type Panel } from '../src/lib/health';
 import { deterministicInsights } from '../src/lib/insights';
 
@@ -83,4 +87,35 @@ test('signed-out visitors can read the two policy pages while account routes sta
   }
 
   assert.equal((await visit('/api/health-summary')).status, 401);
+});
+
+test('only the exact scheduled route bypasses Google sign-in and it still requires a secret', async () => {
+  const path = '/api/cron/oura-sync';
+  const request = new NextRequest(new URL(path, 'https://example.org'));
+  assert.equal((await proxy(request)).headers.get('x-middleware-next'), '1');
+  assert.equal((await cronSync(request)).status, 401);
+  for (const other of [path + '/extra', '/api/cron/other', '/api/oura/status', '/api/oura/callback', '/api/oura/sync']) {
+    assert.equal((await proxy(new NextRequest(new URL(other, 'https://example.org')))).status, 401, other);
+  }
+});
+
+test('file imports and Oura sync share sleep hours and respect missing values', () => {
+  const day = '2024-02-29';
+  assert.equal(isValidOuraDate(day), true);
+  assert.equal(isValidOuraDate('2025-02-29'), false);
+  const file = normalizeOuraDailyPayload({ date: day, sleep_hours: '7.5', sleep_score: ' ', activity_score: '0' });
+  assert.equal(file.sleepHours, 7.5);
+  assert.equal(file.sleepScore, undefined);
+  assert.equal(file.activityScore, 0);
+  assert.equal(file.steps, undefined);
+  const [api] = mergeOuraCollections({
+    dailySleep: [], dailyReadiness: [], dailyStress: [], workout: [{ day }],
+    sleep: [{ day, type: 'long_sleep', total_sleep_duration: 27000 }],
+    dailyActivity: [{ day, steps: 5021, active_calories: 250 }]
+  }, day, day);
+  assert.equal(api.sleepHours, file.sleepHours);
+  assert.equal(api.steps, 5021);
+  assert.equal(api.caloriesActive, 250);
+  assert.equal(api.workoutCount, 1);
+  assert.equal(api.sleepScore, undefined);
 });

@@ -11,6 +11,9 @@ export type NormalizedOuraDaily = {
   respiratoryRate?: number;
   temperatureDeviation?: number;
   stressScore?: number;
+  steps?: number;
+  caloriesActive?: number;
+  workoutCount?: number;
   rawPayload: unknown;
 };
 
@@ -34,8 +37,4 @@ export function normalizeOuraDailyPayload(payload: unknown): NormalizedOuraDaily
     ...parsed,
     rawPayload: payload
   };
-}
-
-export async function fetchOuraDailySummaries(_encryptedToken: string) {
-  throw new Error('Oura API sync is intentionally scaffolded. Decrypt the token server-side and call Oura from this service.');
 }
