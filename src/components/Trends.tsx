@@ -62,7 +62,7 @@ function Explore() {
       }} /></label>}>Your trends</Heading>
     <Metrics metric={metric} onChange={key => {
       setMetric(key);
-      if (!data.metrics.some(r => r.date <= end && r.date >= offset(end, -29) && r[key] != null)) {
+      if (!requested && !data.metrics.some(r => r.date <= end && r.date >= offset(end, -29) && r[key] != null)) {
         const date = latest(data.metrics, key)?.date ?? end;
         setDay(date); setEnd(date);
       }
@@ -96,7 +96,7 @@ function History() {
   const [id, setId] = useState(events[Number(params.get('event'))]?.id);
   const [filter, setFilter] = useState('All');
   const [metric, setMetric] = useState<Measure>('readinessScore');
-  const [limit, setLimit] = useState(12);
+  const [limit, setLimit] = useState(Math.max(12, (Number(params.get('event')) || 0) + 1));
   const filtered = events.filter(e => filter === 'All' || e.type === filter);
   const item = filtered.find(e => e.id === id) ?? filtered[0];
   const stats = item && around(data.metrics, metric, item.eventAt);

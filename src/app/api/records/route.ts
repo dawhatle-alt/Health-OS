@@ -19,7 +19,7 @@ const schema = z.discriminatedUnion('type', [
   z.object({ ...common, type: z.literal('workout'), name: text, durationMin: integer,
     intensity: z.enum(['Low', 'Moderate', 'High']), calories: integer.optional() }),
   z.object({ ...common, type: z.literal('lab'), panelName: text, provider: text.optional(), testName: text,
-    value: z.coerce.number().finite(), unit: text, referenceText: text.optional(),
+    value: z.union([z.number(), z.string().trim().min(1)]).pipe(z.coerce.number().finite()), unit: text, referenceText: text.optional(),
     status: z.enum(['high', 'low', 'watch', 'in range']).optional() }),
   z.object({ ...common, type: z.literal('event'), title: text, category: z.enum(['NOTE', 'DOCTOR_VISIT', 'SYMPTOM']) }),
   z.object({ ...regimen, type: z.literal('medication') }),

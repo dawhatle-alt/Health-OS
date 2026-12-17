@@ -14,8 +14,9 @@ a {
   padding: 2rem;
   margin: 15vh auto;
 }
-.load-error a {
+.load-error button {
   text-decoration: underline;
+  cursor: pointer;
 }
 
 /* Shared theme, navigation and daily brief */
@@ -1057,4 +1058,15 @@ a {
   .health .hos-source {
   color: black;
 }
+}
+
+.health .hos-hero:not(:has(.hos-instrument)) .hos-brief { max-width: 100%; }
+.health .hos-plot svg { overflow: visible; }
+.health .hos-plot input { padding: 0; }
+.health .hos-demo { flex-shrink: 0; }
+.health .hos-pane :is(h2,h3) { overflow-wrap: anywhere; }
+.health .hos-brief h1 { overflow-wrap: anywhere; }
+@container healthos (max-width: 489px) {
+  .health .hos-hero canvas { opacity: .55; }
+  .health .hos-instrument { background: radial-gradient(circle,#10373b 15%,#10383b 56%,#13484c85 65%,transparent 71%); }
 }

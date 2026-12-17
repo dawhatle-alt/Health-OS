@@ -18,7 +18,7 @@ export const useColorMode = () => useContext(ColorModeContext);
 
 let preference: 'light' | 'dark' | undefined;
 
-function getMode() {
+function getMode(): 'light' | 'dark' {
   if (preference) return preference;
   try {
     const saved = localStorage.getItem('health-os:theme');

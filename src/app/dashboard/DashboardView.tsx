@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { ArrowRight, Heart, HeartPulse, Moon, Scale, Sunrise } from 'lucide-react';
-import { calendar, change, formatDate, latest, markers, measures, number, type Reading } from '@/lib/health';
+import { calendar, change, formatDate, latest, markers, measures, number, offset, type Reading } from '@/lib/health';
 import { ChartCard, Sparkline, color, tone } from '@/components/ChartCard';
 import { useHealth } from '@/components/AppFrame';
 import { EventList } from '@/components/Trends';
@@ -69,7 +69,7 @@ function summary(rows: Reading[], date: string) {
     const suffix = unit === 'pt' ? (Math.abs(diff) === 1 ? 'point' : 'points') : unit;
     return [label + (diff > 0 ? ' rose ' : ' fell ') + Math.abs(diff) + ' ' + suffix + '.'];
   });
-  return statements.length ? 'Compared with a week earlier, ' + statements.slice(0, 2).join(' ').replace(/^./, c => c.toLowerCase()) :
+  return statements.length ? 'This week · ' + statements.slice(0, 2).join(' ') :
     'Your latest readings are ready. Weekly comparisons appear when the same day last week is available.';
 }
 
@@ -82,6 +82,8 @@ export function DashboardView() {
   const { metrics } = data;
   const end = metrics.at(-1)?.date;
   const score = metrics.at(-1)?.readinessScore;
+  const focus = (['readinessScore', 'sleepScore', 'weightLb', 'hrvMs', 'restingHeartRateBpm', 'activityScore',
+    'sleepHours', 'systolicBp', 'diastolicBp'] as const).find(key => metrics.at(-1)?.[key] != null);
   const first = name.trim().split(' ')[0];
   const groups = markers(data.panels);
   const link = data.source === 'demo' ? '/trends' : '/imports';
@@ -93,7 +95,7 @@ export function DashboardView() {
         <div className="hos-date"><Sunrise />{end ? 'Latest readings · ' + formatDate(end, true) : 'Your daily brief'}</div>
         <h1>{end ? 'Good morning' : 'Welcome'}{first && <>, <em>{first}</em></>}.</h1>
         <p>{end ? summary(metrics, end) : 'Import Oura data or log a measurement to see your first trends.'}</p>
-        <Link className="hos-action" href={end ? '/trends?range=7&day=' + end : link}>
+        <Link className="hos-action" href={end ? '/trends?range=7&metric=' + focus + '&day=' + end : link}>
           {end ? 'See the week' : 'Import data'} <ArrowRight />
         </Link>
       </div>
@@ -113,8 +115,9 @@ export function DashboardView() {
       })}
     </section>}
     <div className="hos-grid">
-      {end && metrics.some(r => r.readinessScore != null || r.sleepScore != null) ?
+      {end && metrics.some(r => r.date >= offset(end, -29) && (r.readinessScore != null || r.sleepScore != null)) ?
         <ChartCard title="Sleep & readiness" end={end} rows={metrics} keys={['readinessScore', 'sleepScore']} /> :
+        end && focus ? <ChartCard title={measures[focus][0] + ' trend'} rows={metrics} keys={[focus]} end={end} /> :
         <article className="hos-pane">
           <h2>Build your daily brief</h2><p className="hos-note">Add Oura scores to compare sleep with readiness.</p>
           <Link className="hos-link" href="/imports">Import readings <ArrowRight /></Link>

@@ -13,7 +13,7 @@ export default async function HealthLayout({ children }: { children: React.React
     return <main className="load-error">
       <h1>Health OS</h1>
       <p>Your records are unavailable. No sample readings have been substituted.</p>
-      <a href="/dashboard">Try again</a>
+      <form action="/dashboard" method="get"><button type="submit">Try again</button></form>
     </main>;
   }
   return <AppFrame data={data} name={session.user?.name ?? ''}>{children}</AppFrame>;
