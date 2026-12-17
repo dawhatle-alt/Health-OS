@@ -84,7 +84,7 @@ export function AppFrame({ data, name, children }: { data: Snapshot; name: strin
     ? items.filter(item => item !== id) : [...items, id]);
 
   return <Health.Provider value={{ name, data, events, pins, togglePin }}>
-    <div className="health" style={{ colorScheme: mode }}>
+    <div className="health" data-theme={mode}>
       <div className="hos-shell">
         <header className="hos-header">
           <Link className="hos-brand" href="/dashboard"><span><Activity /></span>Health OS</Link>

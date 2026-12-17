@@ -22,9 +22,43 @@ a {
 /* Shared theme, navigation and daily brief */
 
 .health {
-  container: healthos/inline-size;
+  /* Use literal colors for the current app theme, including in SVG presentation attributes. */
+  color-scheme: light;
+  --ink: #132e33;
+  --soft: #465f65;
+  --line: #cadbd9;
+  --paper: #ffffff;
+  --base: #f2f6f5;
+  --tone: #006d61;
+  --low: #d8f3ed;
+  --violet: #6941b6;
+  --rose: #b13355;
+  --sea: #1764a2;
+  --hot: #944b0b;
+  --grid: #bfd1d2;
+  --axis: #38535a;
+  --edge: 18px;
+  container: healthos / inline-size;
   width: 100%;
   min-height: 100vh;
+}
+@media screen {
+  .health[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #eef9f7;
+    --soft: #b9cfce;
+    --line: #365457;
+    --paper: #11292d;
+    --base: #09191d;
+    --tone: #5ce9cd;
+    --low: #183e3f;
+    --violet: #c8afff;
+    --rose: #ff9aaf;
+    --sea: #80c8ff;
+    --hot: #ffbf78;
+    --grid: #426166;
+    --axis: #d0e4e3;
+  }
 }
 .health * {
   box-sizing: border-box;
@@ -32,11 +66,15 @@ a {
 .health [hidden] {
   display: none!important;
 }
-.health .hos-shell{
-  --ink:light-dark(#132e33,#e4f3f0);--soft:light-dark(#586e72,#a5babe);--line:light-dark(#dee7e6,#294044);--paper:light-dark(#fff,#112529);--base:light-dark(#f2f6f5,#0a191b);
-  --tone:light-dark(#08796f,#67e5cc);--low:light-dark(#e1f3ee,#1c3c3b);--violet:light-dark(#8162c1,#bca9f5);--rose:light-dark(#c05769,#f598a5);--sea:light-dark(#2e74ae,#80bfef);
-  --hot:light-dark(#945418,#ffbf78);--edge:18px;--gutter:clamp(12px,2.5cqw,34px);
-  font:14px/1.45 "Inter","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.012em;color:var(--ink);background:var(--base);min-height:100vh;isolation:isolate;
+.health .hos-shell {
+  --gutter: clamp(14px, 2.5cqw, 34px);
+  font: 14px/1.45 "Inter", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.012em;
+  color: var(--ink);
+  background: var(--base);
+  min-height: 100vh;
+  isolation: isolate;
 }
 .health :is(button,a) {
   appearance: none;
@@ -122,9 +160,10 @@ a {
   background: var(--base);
   color: var(--ink);
 }
-.health nav :is(button,a)[aria-current],.health .hos-tags :is(button,a)[aria-pressed="true"] {
+.health nav :is(button,a)[aria-current] {
   background: var(--low);
   color: var(--tone);
+  box-shadow: inset 0 0 0 1px var(--tone);
 }
 .health .hos-demo {
   display: flex;
@@ -374,28 +413,24 @@ a {
 }
 .health .hos-ranges :is(button,a) {
   color: var(--soft);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  min-width: 37px;
-  height: 26px;
+  min-width: 42px;
+  height: 32px;
   padding: 0 7px;
   text-align: center;
   border-radius: 7px;
 }
-.health .hos-ranges :is(button,a)[aria-pressed="true"] {
-  color: var(--ink);
-  box-shadow: 0 1px 4px #08212e20;
-  background: var(--paper);
-}
-.health .hos-ranges :is(button,a):hover {
+.health .hos-ranges :is(button,a):not([aria-pressed="true"]):hover {
   color: var(--tone);
 }
 .health .hos-legend {
   gap: 15px;
-  margin: 10px 0 5px;
+  margin: 12px 0 7px;
   flex-wrap: wrap;
-  color: var(--soft);
-  font-size: 12px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
 }
 .health .hos-legend span {
   display: inline-flex;
@@ -404,8 +439,8 @@ a {
 }
 .health .hos-legend span:before {
   content: "";
-  width: 16px;
-  border-top: 3px solid var(--hue);
+  width: 22px;
+  border-top: 3px solid var(--hue, currentColor);
   border-radius: 2px;
 }
 .health .hos-legend span+span:before {
@@ -414,23 +449,22 @@ a {
 }
 .health .hos-plot {
   position: relative;
-  height: 200px;
   min-width: 0;
+  color: var(--axis, inherit);
 }
 .health .hos-plot svg {
   display: block;
   width: 100%;
-  height: 100%;
   overflow: visible;
 }
 .health .hos-plot input {
   margin: 0;
   position: absolute;
   top: 0;
-  bottom: 15px;
-  left: 37px;
-  width: calc(100% - 46px);
-  height: calc(100% - 15px);
+  bottom: 20px;
+  left: 40px;
+  width: calc(100% - 50px);
+  height: calc(100% - 20px);
   opacity: 0;
   cursor: crosshair;
 }
@@ -440,8 +474,9 @@ a {
   border-radius: 6px;
 }
 .health .hos-caption {
-  font-size: 12px;
-  color: var(--soft);
+  font-size: 14px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
   display: flex;
   flex-wrap: wrap;
   gap: 5px 12px;
@@ -520,8 +555,12 @@ a {
   padding: 8px 14px;
   background: var(--paper);
 }
-.health .hos-tags :is(button,a)[aria-pressed="true"] {
+.health .hos-tags :is(button,a)[aria-pressed="true"],
+.health .hos-ranges :is(button,a)[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--tone);
   border-color: var(--tone);
+  font-weight: 700;
 }
 .health .hos-lower {
   display: grid;
@@ -800,8 +839,11 @@ a {
   padding-inline: max(var(--gutter),calc(50% - 680px + var(--gutter)));
 }
 .health .hos-plot text {
-  fill: var(--soft);
-  font-size: 12px;
+  fill: currentColor;
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
 }
 .health .hos-eventtext,.health .hos-marker,.health h1,.health h2,.health .hos-pane,.health .hos-menu {
   overflow-wrap: anywhere;
@@ -1061,7 +1103,6 @@ a {
 }
 
 .health .hos-hero:not(:has(.hos-instrument)) .hos-brief { max-width: 100%; }
-.health .hos-plot svg { overflow: visible; }
 .health .hos-plot input { padding: 0; }
 .health .hos-demo { flex-shrink: 0; }
 .health .hos-pane :is(h2,h3) { overflow-wrap: anywhere; }
