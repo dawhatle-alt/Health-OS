@@ -1,75 +1,79 @@
-import { dailyMetrics as demoDailyMetrics } from '@/lib/demo-data';
+import type { Medication } from '@prisma/client';
+import { iso, mergeVitals, type Snapshot } from '../health';
 import { getCurrentUserId } from './current-user';
 import { isDatabaseConfigured, prisma } from './db';
 
-export type DashboardMetric = {
-  date: string;
-  sleepScore: number | null;
-  readinessScore: number | null;
-  activityScore: number | null;
-  hrvMs: number | null;
-  restingHeartRateBpm: number | null;
-  weightLb: number | null;
-  systolicBp: number | null;
-  diastolicBp: number | null;
-};
+function regimen(item: Medication) {
+  return {
+    id: item.id, name: item.name, dosage: item.dosage, frequency: item.frequency,
+    purpose: item.purpose ?? '', notes: item.notes ?? '', sideEffects: item.sideEffects ?? undefined,
+    startDate: iso(item.startDate), endDate: item.endDate ? iso(item.endDate) : undefined
+  };
+}
 
-export type DashboardData = {
-  source: 'database' | 'demo';
-  metrics: DashboardMetric[];
-};
-
-const DAYS_TO_LOAD = 90;
-
-const demoData = (): DashboardData => ({
-  source: 'demo',
-  metrics: demoDailyMetrics.map((metric) => ({
-    date: metric.date,
-    sleepScore: metric.sleepScore,
-    readinessScore: metric.readinessScore,
-    activityScore: metric.activityScore,
-    hrvMs: metric.hrvMs,
-    restingHeartRateBpm: metric.restingHeartRateBpm,
-    weightLb: metric.weightLb ?? null,
-    systolicBp: metric.systolicBp ?? null,
-    diastolicBp: metric.diastolicBp ?? null
-  }))
-});
-
-/**
- * Daily metrics for the dashboard, oldest first. Reads the signed-in user's HealthMetricDaily
- * rows and falls back to the bundled demo data when there is no database or no rows yet.
- */
-export async function getDashboardData(): Promise<DashboardData> {
-  if (!isDatabaseConfigured()) return demoData();
-
-  try {
-    const userId = await getCurrentUserId();
-    // The proxy already requires sign-in for the dashboard; this only guards direct calls.
-    if (!userId) return demoData();
-    const rows = await prisma.healthMetricDaily.findMany({
-      where: { userId },
-      orderBy: { date: 'desc' },
-      take: DAYS_TO_LOAD
-    });
-    if (rows.length === 0) return demoData();
-
-    return {
-      source: 'database',
-      metrics: rows.reverse().map((row) => ({
-        date: row.date.toISOString().slice(0, 10),
-        sleepScore: row.sleepScore,
-        readinessScore: row.readinessScore,
-        activityScore: row.activityScore,
-        hrvMs: row.hrvMs,
-        restingHeartRateBpm: row.restingHeartRateBpm,
-        weightLb: row.weightLb,
-        systolicBp: row.systolicBp,
-        diastolicBp: row.diastolicBp
-      }))
-    };
-  } catch (error) {
-    console.error('Dashboard could not read from the database; showing demo data instead.', error);
-    return demoData();
+export async function getDashboardData(): Promise<Snapshot> {
+  if (!isDatabaseConfigured()) {
+    const { demoSnapshot } = await import('./demo-snapshot');
+    return demoSnapshot();
   }
+  const userId = await getCurrentUserId();
+  if (!userId) throw new Error('Sign in required.');
+  const where = { userId };
+  const [daily, measurements, panels, drugs, supplements, workouts, docs, imports, events, user] =
+    await Promise.all([
+      prisma.healthMetricDaily.findMany({
+        where, orderBy: { date: 'desc' }, take: 400,
+        select: { date: true, sleepScore: true, readinessScore: true, activityScore: true, hrvMs: true,
+          restingHeartRateBpm: true, weightLb: true, systolicBp: true, diastolicBp: true, sleepHours: true }
+      }),
+      prisma.vitalMeasurement.findMany({ where, orderBy: [{ measuredAt: 'desc' }, { createdAt: 'desc' }], take: 500 }),
+      prisma.labPanel.findMany({ where, include: { results: true }, orderBy: { labDate: 'asc' } }),
+      prisma.medication.findMany({ where, orderBy: { startDate: 'desc' } }),
+      prisma.supplement.findMany({ where, orderBy: { startDate: 'desc' } }),
+      prisma.workout.findMany({ where, orderBy: { workoutAt: 'desc' }, take: 500 }),
+      prisma.healthDocument.findMany({ where, orderBy: { uploadedAt: 'desc' }, take: 200 }),
+      prisma.dataImport.findMany({ where, orderBy: { startedAt: 'desc' }, take: 100 }),
+      prisma.healthEvent.findMany({ where, orderBy: { eventAt: 'desc' }, take: 500 }),
+      prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true } })
+    ]);
+
+  const vitals = measurements.reverse().map(v => ({
+    id: v.id, measuredAt: iso(v.measuredAt), weightLb: v.weightLb ?? undefined,
+    bodyFatPct: v.bodyFatPct ?? undefined, systolicBp: v.systolicBp ?? undefined,
+    diastolicBp: v.diastolicBp ?? undefined, sleepHours: v.sleepHours ?? undefined,
+    restingHeartRateBpm: v.restingHeartRateBpm ?? undefined, waistIn: v.waistIn ?? undefined,
+    dailyNotes: v.dailyNotes ?? undefined
+  }));
+  return {
+    source: 'database', account: userId,
+    today: new Intl.DateTimeFormat('sv-SE', { timeZone: user.timezone }).format(new Date()),
+    metrics: mergeVitals(daily.reverse().map(row => ({ ...row, date: iso(row.date) })), vitals),
+    vitals,
+    medications: drugs.map(regimen), supplements: supplements.map(regimen),
+    panels: panels.map(p => ({
+      id: p.id, panelName: p.panelName, provider: p.provider ?? '', labDate: iso(p.labDate),
+      notes: p.notes ?? '', documentId: p.sourceDocumentId ?? undefined,
+      results: p.results.map(r => ({
+        testName: r.testName, value: r.value, unit: r.unit, status: r.status ?? '',
+        referenceRange: r.referenceText ?? (r.referenceLow == null && r.referenceHigh == null ? '' :
+          (r.referenceLow ?? '…') + '–' + (r.referenceHigh ?? '…'))
+      }))
+    })),
+    workouts: workouts.map(w => ({
+      id: w.id, workoutAt: iso(w.workoutAt), durationMin: w.durationMin, intensity: w.intensity,
+      type: w.type, calories: w.calories, recoveryScore: w.recoveryScore, notes: w.notes ?? ''
+    })),
+    documents: docs.map(d => ({
+      id: d.id, title: d.title, category: d.category.replaceAll('_', ' '), notes: d.notes ?? '',
+      fileName: d.fileName, mimeType: d.mimeType, sizeBytes: d.sizeBytes, uploadedAt: iso(d.uploadedAt)
+    })),
+    imports: imports.map(i => ({
+      id: i.id, status: i.status, fileName: i.fileName ?? '', rowsProcessed: i.rowsProcessed,
+      completedAt: iso(i.completedAt ?? i.startedAt), importType: i.importType
+    })),
+    events: events.map(e => ({
+      id: e.id, title: e.title, type: e.type.replaceAll('_', ' ').toLowerCase().replace(/^./, c => c.toUpperCase()),
+      eventAt: iso(e.eventAt), description: e.description ?? ''
+    }))
+  };
 }

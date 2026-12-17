@@ -6,7 +6,7 @@ import { prisma } from './db';
 export const toStoredDate = (value: string) => {
   const day = value.slice(0, 10);
   const date = new Date(`${day}T12:00:00.000Z`);
-  if (Number.isNaN(date.getTime())) {
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) {
     throw new Error(`Invalid Oura date: ${value}`);
   }
   return date;
@@ -76,8 +76,8 @@ export async function saveOuraDailySummaries(
 
       await tx.healthMetricDaily.upsert({
         where: { userId_date: { userId, date: row.storedDate } },
-        create: { userId, date: row.storedDate, ...ouraFields, source: 'oura', sourceType: SourceType.IMPORT },
-        update: ouraFields
+        create: { userId, date: row.storedDate, ...ouraFields, sleepHours: row.sleepHours, source: 'oura', sourceType: SourceType.IMPORT },
+        update: { ...ouraFields, sleepHours: row.sleepHours }
       });
     }
 

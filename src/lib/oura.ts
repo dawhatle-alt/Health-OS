@@ -2,6 +2,7 @@ import { ouraDailyImportSchema } from './validation';
 
 export type NormalizedOuraDaily = {
   date: string;
+  sleepHours?: number;
   sleepScore?: number;
   readinessScore?: number;
   activityScore?: number;
@@ -17,6 +18,7 @@ export function normalizeOuraDailyPayload(payload: unknown): NormalizedOuraDaily
   const record = payload as Record<string, unknown>;
   const parsed = ouraDailyImportSchema.parse({
     date: record.date ?? record.day,
+    sleepHours: record.sleepHours ?? record.sleep_hours,
     sleepScore: record.sleepScore ?? record.sleep_score,
     readinessScore: record.readinessScore ?? record.readiness_score,
     activityScore: record.activityScore ?? record.activity_score,

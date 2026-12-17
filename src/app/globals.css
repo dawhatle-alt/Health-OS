@@ -2,34 +2,1059 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  color-scheme: light;
-  --bg: #f5f6fa;
-  --surface: #ffffff;
-  --text: #1f2937;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  min-height: 100%;
-}
-
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
+}
+a {
+  text-decoration: none;
+  color: inherit;
+}
+.load-error {
+  max-width: 34rem;
+  padding: 2rem;
+  margin: 15vh auto;
+}
+.load-error a {
+  text-decoration: underline;
 }
 
-a {
+/* Shared theme, navigation and daily brief */
+
+.health {
+  container: healthos/inline-size;
+  width: 100%;
+  min-height: 100vh;
+}
+.health * {
+  box-sizing: border-box;
+}
+.health [hidden] {
+  display: none!important;
+}
+.health .hos-shell{
+  --ink:light-dark(#132e33,#e4f3f0);--soft:light-dark(#586e72,#a5babe);--line:light-dark(#dee7e6,#294044);--paper:light-dark(#fff,#112529);--base:light-dark(#f2f6f5,#0a191b);
+  --tone:light-dark(#08796f,#67e5cc);--low:light-dark(#e1f3ee,#1c3c3b);--violet:light-dark(#8162c1,#bca9f5);--rose:light-dark(#c05769,#f598a5);--sea:light-dark(#2e74ae,#80bfef);
+  --hot:light-dark(#945418,#ffbf78);--edge:18px;--gutter:clamp(12px,2.5cqw,34px);
+  font:14px/1.45 "Inter","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.012em;color:var(--ink);background:var(--base);min-height:100vh;isolation:isolate;
+}
+.health :is(button,a) {
+  appearance: none;
+  font: inherit;
+  letter-spacing: inherit;
   color: inherit;
+  line-height: 1.3;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  transition: background-color .2s ease,color .2s ease,border-color .2s ease;
+  min-width: 0;
+}
+.health :is(button,a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 550;
+  text-align: left;
+}
+.health :is(button,a):focus-visible,.health input:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 1px;
+}
+.health :is(h1,h2,h3,p) {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  letter-spacing: inherit;
+}
+.health svg.lucide {
+  display: inline-block;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}
+.health :is(.hos-header,.hos-brand,.hos-tools,nav,.hos-row,.hos-date,.hos-legend,.hos-between,.hos-tags,.hos-overline) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.health :is(.hos-header,.hos-between) {
+  justify-content: space-between;
+}
+.health .hos-header {
+  padding: 13px var(--gutter);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.health .hos-brand {
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: -.055em;
+  white-space: nowrap;
+}
+.health .hos-brand span {
+  display: grid;
+  place-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: #0b4949;
+  color: #84f6d6;
+}
+.health .hos-brand svg.lucide {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2;
+}
+.health nav {
+  gap: 3px;
+}
+.health nav :is(button,a) {
+  color: var(--soft);
+  font-size: 13px;
+  padding: 9px clamp(10px,1.7cqw,20px);
+  border-radius: 30px;
+}
+.health :is(nav :is(button,a),.hos-round,.hos-tags :is(button,a),.hos-listbutton,.hos-marker):hover {
+  background: var(--base);
+  color: var(--ink);
+}
+.health nav :is(button,a)[aria-current],.health .hos-tags :is(button,a)[aria-pressed="true"] {
+  background: var(--low);
+  color: var(--tone);
+}
+.health .hos-demo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.health .hos-demo:before {
+  content: '';
+  background: #d79b4d;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.health .hos-round {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  flex: none;
+}
+.health .hos-main {
+  padding: var(--gutter);
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0,1fr);
+}
+.health .hos-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: radial-gradient(ellipse 48% 123% at 83% 26%,#1d6b68 0%,transparent 82%),linear-gradient(114deg,#0c242c,#0c4246 70%,#0c343c);
+  border-radius: var(--edge);
+  padding: clamp(19px,2.65cqw,32px) clamp(21px,3.3cqw,36px);
+  gap: 12px;
+  overflow: hidden;
+  color: #fff;
+}
+.health .hos-hero canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.health .hos-date,.health .hos-overline {
+  color: #a9ebd9;
+  font-size: 11.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  font-weight: 600;
+  gap: 8px;
+}
+.health .hos-date svg.lucide {
+  width: 19px;
+  height: 19px;
+}
+.health .hos-brief {
+  max-width: 65%;
+}
+.health .hos-brief h1 {
+  font: normal clamp(30px,4.5cqw,50px)/1.12 Georgia,"Times New Roman",serif;
+  letter-spacing: -.045em;
+  margin: 13px 0 9px;
+  text-wrap: balance;
+}
+.health .hos-brief h1 em {
+  color: #a0f3d8;
+}
+.health .hos-brief p {
+  font-size: clamp(14px,1.65cqw,16px);
+  color: #d3e9e9;
+  text-wrap: pretty;
+  max-width: 390px;
+  line-height: 1.48;
+}
+.health .hos-brief .hos-action {
+  margin-top: 19px;
+  background: #a0f3d8;
+  border-radius: 40px;
+  padding: 10px 16px;
+  color: #0a3838;
+  font-size: 13px;
+  font-weight: 650;
+  gap: 14px;
+}
+.health .hos-brief .hos-action:hover {
+  background: #d2ffed;
+}
+.health .hos-instrument {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+  width: clamp(170px,21.5cqw,222px);
+  margin: -12px 7% -12px 0;
+  border-radius: 50%;
+  background: radial-gradient(circle,#10373b 15%,#10383bea 51%,#13484c85 65%,transparent 71%);
+}
+.health .hos-instrument svg {
+  width: 100%;
+  display: block;
+  filter: drop-shadow(0 0 6px #66f6d440);
+}
+.health .hos-dial {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.health .hos-dial span {
+  font-weight: 600;
+  color: #c2f7eb;
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.health .hos-dial strong {
+  font-size: clamp(48px,6.5cqw,68px);
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -.065em;
+  margin-right: .06em;
+}
+.health .hos-dial small {
+  font-size: 12px;
+  color: #c0e4df;
+}
+.health .hos-metrics {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: var(--edge);
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  overflow: hidden;
+}
+.health .hos-metrics :is(button,a) {
+  padding: 16px clamp(12px,1.9cqw,22px);
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  gap: 4px 12px;
+  align-content: center;
+  position: relative;
+}
+.health .hos-metrics :is(button,a)+:is(button,a):before {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: 68%;
+  width: 1px;
+  background: var(--line);
+}
+.health .hos-metrics :is(button,a):hover {
+  background: color-mix(in srgb,var(--hue) 6%,var(--paper));
+}
+.health .hos-key {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 550;
+  grid-column: 1/-1;
+}
+.health .hos-key svg.lucide {
+  color: var(--hue);
+}
+.health .hos-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: clamp(23px,2.8cqw,30px);
+  font-weight: 600;
+  letter-spacing: -.045em;
+}
+.health .hos-value small {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--soft);
+  font-weight: 500;
+}
+.health .hos-spark {
+  width: 100%;
+  height: 32px;
+  color: var(--hue);
+}
+.health .hos-sub {
+  grid-column: 1/-1;
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 400;
+}
+.health .hos-sub b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.health .hos-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1.84fr) minmax(250px,1fr);
+  gap: 16px;
+}
+.health .hos-pane {
+  min-width: 0;
+  border-radius: var(--edge);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: clamp(14px,2cqw,22px);
+}
+.health h2 {
+  font-size: clamp(17px,1.92cqw,20px);
+  line-height: 1.28;
+  font-weight: 620;
+  letter-spacing: -.04em;
+}
+.health h3 {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.health .hos-between {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.health .hos-link {
+  font-weight: 600;
+  color: var(--tone);
+  font-size: 12px;
+  gap: 5px;
+  min-height: 30px;
+}
+.health .hos-link:hover {
+  text-decoration: underline;
+}
+.health .hos-ranges {
+  padding: 3px;
+  display: flex;
+  background: var(--base);
+  border-radius: 9px;
+}
+.health .hos-ranges :is(button,a) {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 37px;
+  height: 26px;
+  padding: 0 7px;
+  text-align: center;
+  border-radius: 7px;
+}
+.health .hos-ranges :is(button,a)[aria-pressed="true"] {
+  color: var(--ink);
+  box-shadow: 0 1px 4px #08212e20;
+  background: var(--paper);
+}
+.health .hos-ranges :is(button,a):hover {
+  color: var(--tone);
+}
+.health .hos-legend {
+  gap: 15px;
+  margin: 10px 0 5px;
+  flex-wrap: wrap;
+  color: var(--soft);
+  font-size: 12px;
+}
+.health .hos-legend span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.health .hos-legend span:before {
+  content: "";
+  width: 16px;
+  border-top: 3px solid var(--hue);
+  border-radius: 2px;
+}
+.health .hos-legend span+span:before {
+  border-top-style: dashed;
+  border-radius: 0;
+}
+.health .hos-plot {
+  position: relative;
+  height: 200px;
+  min-width: 0;
+}
+.health .hos-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.health .hos-plot input {
+  margin: 0;
+  position: absolute;
+  top: 0;
+  bottom: 15px;
+  left: 37px;
+  width: calc(100% - 46px);
+  height: calc(100% - 15px);
+  opacity: 0;
+  cursor: crosshair;
+}
+.health .hos-plot:focus-within {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.health .hos-caption {
+  font-size: 12px;
+  color: var(--soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  align-items: center;
+  margin-top: 9px;
+}
+.health .hos-caption b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.health .hos-listbutton {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.health .hos-listbutton:last-child {
+  border: 0;
+  padding-bottom: 4px;
+}
+.health .hos-eventicon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  flex: none;
+  color: var(--hue);
+  background: color-mix(in srgb,var(--hue) 10%,var(--paper));
+}
+.health .hos-eventtext {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 13.5px;
+  line-height: 1.32;
+  font-weight: 570;
+}
+.health .hos-eventtext small {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--soft);
+}
+.health .hos-listbutton>svg.lucide {
+  color: var(--soft);
+  width: 15px;
+}
+.health .hos-reader {
+  height: 1px;
+  width: 1px;
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.health .hos-main > .hos-between h1 {
+  font: normal clamp(28px,3.6cqw,38px)/1.15 Georgia,serif;
+  letter-spacing: -.04em;
+}
+.health .hos-overline {
+  color: var(--tone);
+  margin-bottom: 6px;
+}
+.health .hos-tags {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.health .hos-tags :is(button,a) {
+  color: var(--soft);
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  padding: 8px 14px;
+  background: var(--paper);
+}
+.health .hos-tags :is(button,a)[aria-pressed="true"] {
+  border-color: var(--tone);
+}
+.health .hos-lower {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.health .hos-lower p,.health .hos-note {
+  color: var(--soft);
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin: 7px 0 0;
+}
+.health .hos-source {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 10px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.health .hos-marker {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 15px 12px;
+  border-radius: 10px;
+  gap: 10px;
+}
+.health .hos-marker[aria-pressed="true"] {
+  color: var(--tone);
+  background: var(--low);
+}
+.health .hos-marker span:last-child {
+  font-size: 13px;
+}
+.health .hos-labs {
+  display: grid;
+  grid-template-columns: minmax(215px,0.68fr) minmax(0,1.32fr);
+  gap: 16px;
+}
+.health .hos-labrow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  align-items: center;
+}
+.health .hos-labrow small {
+  color: var(--soft);
+  font-size: 12px;
+}
+.health .hos-labrow b {
+  font-weight: 600;
+}
+.health .hos-labrow span:nth-child(2) {
+  text-align: right;
+}
+.health .hos-labrow strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+.health .hos-ref {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0 17px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.health .hos-ref b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.health .hos-labtop {
+  margin-bottom: 12px;
+}
+.health .hos-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.health .hos-dot:before {
+  content: "";
+  height: 8px;
+  width: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--hue);
+}
+@container healthos (max-width:780px){
+ .health .hos-instrument {
+  margin-right: 2%;
+}
+ .health .hos-grid {
+  grid-template-columns: minmax(0,1fr) minmax(226px,.62fr);
+  gap: 12px;
+}
+ .health .hos-main {
+  gap: 12px;
+}
+ .health .hos-metrics :is(button,a) {
+  gap: 5px 6px;
+}
+ .health .hos-listbutton {
+  gap: 8px;
+}
+ .health .hos-listbutton>svg.lucide {
+  display: none;
+}
+ .health .hos-key {
+  font-size: 12.5px;
+}
+}
+@container healthos (max-width:689px){
+ .health .hos-header {
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 11px var(--gutter);
+}
+ .health nav {
+  order: 3;
+  width: 100%;
+  justify-content: space-between;
+}
+ .health nav :is(button,a) {
+  flex: 1;
+  padding: 9px 4px;
+}
+ .health .hos-grid,.health .hos-lower,.health .hos-labs {
+  grid-template-columns: minmax(0,1fr);
+  gap: 12px;
+}
+ .health .hos-metrics {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+ .health .hos-metrics :is(button,a):nth-child(3):before {
+  display: none;
+}
+ .health .hos-metrics :is(button,a):nth-child(n+3) {
+  border-top: 1px solid var(--line);
+}
+ .health .hos-metrics :is(button,a) {
+  padding: 13px 16px;
+  gap: 3px 10px;
+}
+ .health .hos-instrument {
+  width: 155px;
+  margin: 0;
+}
+ .health .hos-brief h1 {
+  font-size: 30px;
+}
+ .health .hos-date {
+  font-size: 11px;
+  letter-spacing: .07em;
+}
+ .health .hos-listbutton>svg.lucide {
+  display: block;
+}
+ .health .hos-laboptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+ .health .hos-marker {
+  width: auto;
+  padding: 9px 11px;
+  font-size: 13px;
+}
+ .health .hos-marker span:last-child {
+  display: none;
+}
+}
+@container healthos (max-width:489px){
+ .health .hos-hero {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  padding: 18px;
+  gap: 10px 3px;
+}
+ .health .hos-brief {
+  display: contents;
+}
+ .health .hos-date {
+  grid-column: 1/-1;
+}
+ .health .hos-brief h1 {
+  font-size: clamp(27px,7.6cqw,34px);
+  margin: 0;
+  align-self: center;
+}
+ .health .hos-brief p {
+  grid-column: 1/-1;
+  font-size: 14px;
+}
+ .health .hos-brief .hos-action {
+  margin-top: 4px;
+  justify-self: start;
+  grid-column: 1/-1;
+}
+ .health .hos-instrument {
+  grid-row: 2;
+  grid-column: 2;
+  width: clamp(112px,32cqw,148px);
+}
+ .health .hos-dial span {
+  font-size: 11px;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+ .health .hos-dial strong {
+  font-size: clamp(30px,9.5cqw,42px);
+}
+ .health .hos-dial small {
+  display: none;
+}
+ .health .hos-metrics :is(button,a) {
+  padding: 12px;
+  gap: 4px;
+}
+ .health .hos-sub {
+  font-size: 11.5px;
+}
+ .health .hos-spark {
+  height: 26px;
+}
+ .health .hos-tags :is(button,a) {
+  padding: 7px 11px;
+}
+ .health .hos-legend {
+  gap: 9px;
+}
+ .health .hos-brand {
+  font-size: 17px;
+  gap: 7px;
+}
+ .health .hos-tools {
+  gap: 8px;
+}
+ .health .hos-ranges :is(button,a) {
+  min-width: 34px;
+  padding: 0 4px;
+}
+}
+@container healthos (max-width:365px){
+ .health .hos-metrics :is(button,a) {
+  padding: 11px 9px;
+}
+ .health .hos-value {
+  font-size: 21px;
+  gap: 2px;
+}
+ .health .hos-sub {
+  font-size: 11px;
+}
+ .health .hos-date {
+  letter-spacing: .04em;
+}
+}
+@media (pointer:coarse){.health :is(button,a) {
+  min-height: 44px;
+}.health .hos-round,.health .hos-ranges :is(button,a) {
+  min-width: 44px;
+}}
+@media (prefers-reduced-motion:reduce){.health :is(button,a) {
+  transition: none;
+}}
+
+.health .hos-main,.health .hos-header {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+}
+.health .hos-header {
+  max-width: none;
+  padding-inline: max(var(--gutter),calc(50% - 680px + var(--gutter)));
+}
+.health .hos-plot text {
+  fill: var(--soft);
+  font-size: 12px;
+}
+.health .hos-eventtext,.health .hos-marker,.health h1,.health h2,.health .hos-pane,.health .hos-menu {
+  overflow-wrap: anywhere;
+}
+.health .hos-brief {
+  min-width: 0;
+}
+.health :is(button,a) {
+  cursor: pointer;
   text-decoration: none;
 }
-
-.recharts-wrapper,
-.recharts-surface {
-  outline: none;
+.health :is(button,a):disabled {
+  opacity: .65;
+  cursor: wait;
+}
+.health .hos-action {
+  padding: 11px 18px;
+  background: var(--tone);
+  color: var(--paper);
+  border-radius: 24px;
+  font-weight: 600;
+  justify-self: start;
+}
+.health .hos-action:hover {
+  filter: brightness(1.08);
+}
+.health .hos-brief .hos-action {
+  background: #a0f3d8;
+  color: #0a3838;
+}
+.health .hos-stack {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+.health .hos-listbutton[aria-pressed="true"] {
+  color: var(--tone);
+  background: var(--low);
+}
+.health .hos-dialog {
+  margin: 0 0 0 auto;
+  max-width: min(100%,420px);
+  width: 100%;
+  max-height: 100dvh;
+  height: 100dvh;
+  color: var(--ink);
+  background: var(--paper);
+  border: 0;
+  padding: 0;
+}
+.health .hos-dialog::backdrop {
+  background: #071e2488;
+  backdrop-filter: blur(4px);
+}
+.health .hos-menu {
+  display: grid;
+  padding: 22px;
+  gap: 18px;
+}
+.health .hos-menu h3 {
+  color: var(--soft);
+  margin: 0 8px 6px;
+}
+.health .hos-menu a {
+  display: flex;
+  justify-content: flex-start;
+  border-radius: 9px;
+  padding: 10px;
+}
+.health .hos-menu a:hover {
+  background: var(--low);
+}
+.health .hos-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+.health .hos-compare>div {
+  padding: 12px;
+  background: var(--base);
+  border-radius: 12px;
+}
+.health small {
+  color: var(--soft);
+  font-size: 12px;
+}
+.health .hos-compare h2 {
+  margin: 5px 0;
+}
+.health .hos-scale {
+  height: 9px;
+  position: relative;
+  background: var(--line);
+  border-radius: 12px;
+  margin: 18px 0 24px;
+}
+.health .hos-scale span {
+  position: absolute;
+  inset-block: 0;
+  background: var(--tone);
+  opacity: .62;
+  border-radius: inherit;
+}
+.health .hos-scale i {
+  position: absolute;
+  top: -4px;
+  width: 4px;
+  height: 17px;
+  border-radius: 4px;
+  background: var(--ink);
+  transform: translateX(-50%);
+}
+.health .hos-labrow {
+  margin-top: 8px;
+}
+.health .hos-vitals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr));
+  gap: 12px;
+}
+.health .hos-form {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  width: 100%;
+  align-content: start;
+}
+.health .hos-form label,.health .hos-question {
+  display: grid;
+  gap: 6px;
+  font-weight: 550;
+  align-content: start;
+}
+.health :is(input:not([type=range]),textarea,select) {
+  padding: 10px 12px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--base);
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 400;
+}
+.health .hos-row input[type=date] {
+  width: auto;
+}
+.health .hos-row {
+  flex-wrap: wrap;
+}
+.health .hos-row input {
+  flex: 1;
+}
+.health .hos-form input[type=file] {
+  width: 100%;
+}
+.health .hos-table {
+  overflow-x: auto;
+}
+.health table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.health :is(th,td) {
+  padding: 12px 8px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.health th {
+  font-weight: 600;
+  color: var(--soft);
+}
+.health .hos-pane:target {
+  outline: 2px solid var(--tone);
+}
+.health .hos-pane h3+div {
+  margin-top: 10px;
+}
+.health .hos-printonly {
+  display: none;
+}
+.health progress {
+  accent-color: var(--tone);
+  width: 100%;
+  height: 12px;
+}
+.health .hos-strip {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.health .hos-strip span {
+  flex: 1;
+  text-align: center;
+  padding: 8px 0;
+  background: var(--base);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.health .hos-strip .done {
+  background: var(--tone);
+  color: var(--paper);
+}
+@container healthos (max-width:510px){
+  .health .hos-brief:only-child {
+  display: block;
+}
+  .health .hos-hero:not(:has(.hos-instrument)) {
+  display: flex;
+}
+  .health .hos-hero:not(:has(.hos-instrument)) .hos-brief {
+  display: grid;
+  max-width: 100%;
+  gap: 12px;
+}
+  .health .hos-brief p {
+  text-shadow: 0 1px 4px #0c242c;
+}
+  .health .hos-tools {
+  gap: 5px;
+}
+  .health .hos-compare {
+  grid-template-columns: 1fr;
+}
+}
+@media print{
+  .health {
+  color-scheme: light!important;
+  container-type: normal;
+}
+  .health .hos-header,.health .hos-noprint,.health .hos-action,.health .hos-link {
+  display: none!important;
+}
+  .health .hos-printonly {
+  display: block;
+  white-space: pre-wrap;
+}
+  .health .hos-shell,.health .hos-main,.health .hos-stack,.health .hos-lower {
+  display: block;
+  padding: 0;
+  background: white;
+  color: black;
+}
+  .health .hos-pane {
+  border: 0;
+  padding: 12px 0;
+  break-inside: avoid;
+}
+  .health .hos-source {
+  color: black;
+}
 }

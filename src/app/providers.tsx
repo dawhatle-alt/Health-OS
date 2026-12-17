@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useMemo, useSyncExternalStore } from 'react';
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import { SessionProvider } from 'next-auth/react';
 
@@ -16,8 +16,35 @@ const ColorModeContext = createContext<ColorModeContextValue>({
 
 export const useColorMode = () => useContext(ColorModeContext);
 
+let preference: 'light' | 'dark' | undefined;
+
+function getMode() {
+  if (preference) return preference;
+  try {
+    const saved = localStorage.getItem('health-os:theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch { /* storage unavailable */ }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' as const : 'light' as const;
+}
+
+function subscribe(update: () => void) {
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  window.addEventListener('health-theme', update);
+  media.addEventListener('change', update);
+  return () => {
+    window.removeEventListener('health-theme', update);
+    media.removeEventListener('change', update);
+  };
+}
+
+function toggleMode() {
+  preference = getMode() === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('health-os:theme', preference); } catch { /* session only */ }
+  window.dispatchEvent(new Event('health-theme'));
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [mode, setMode] = useState<'light' | 'dark'>('light');
+  const mode = useSyncExternalStore(subscribe, getMode, () => 'light' as const);
 
   const theme = useMemo(
     () =>
@@ -25,10 +52,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
         palette: {
           mode,
           primary: {
-            main: '#5b6ee1'
+            main: '#08796f'
           },
           secondary: {
-            main: '#00a6a6'
+            main: '#268a87'
           },
           success: {
             main: '#2e9d68'
@@ -40,16 +67,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
             main: '#dc4c64'
           },
           background: {
-            default: mode === 'light' ? '#f5f6fa' : '#111827',
-            paper: mode === 'light' ? '#ffffff' : '#182235'
+            default: mode === 'light' ? '#f2f6f5' : '#0a191b',
+            paper: mode === 'light' ? '#ffffff' : '#112529'
           },
           text: {
-            primary: mode === 'light' ? '#1f2937' : '#f8fafc',
+            primary: mode === 'light' ? '#132e33' : '#f8fafc',
             secondary: mode === 'light' ? '#697386' : '#b8c2d6'
           }
         },
         shape: {
-          borderRadius: 8
+          borderRadius: 16
         },
         typography: {
           fontFamily:
@@ -63,7 +90,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           MuiCard: {
             styleOverrides: {
               root: {
-                borderRadius: 8,
+                borderRadius: 16,
                 boxShadow:
                   mode === 'light'
                     ? '0 8px 26px rgba(31, 41, 55, 0.08)'
@@ -74,7 +101,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           MuiButton: {
             styleOverrides: {
               root: {
-                borderRadius: 8
+                borderRadius: 16
               }
             }
           }
@@ -86,7 +113,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       mode,
-      toggleMode: () => setMode((current) => (current === 'light' ? 'dark' : 'light'))
+      toggleMode
     }),
     [mode]
   );

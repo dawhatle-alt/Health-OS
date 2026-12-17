@@ -232,7 +232,7 @@ async function main() {
   });
 
   await prisma.insight.createMany({
-    data: deterministicInsights().map((insight) => ({
+    data: deterministicInsights(dailyMetrics).map((insight) => ({
       userId: user.id,
       title: insight.title,
       summary: insight.summary,
