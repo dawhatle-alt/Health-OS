@@ -1,101 +1,134 @@
 'use client';
 
-import { Card, CardContent, Stack, Typography, useTheme } from '@mui/material';
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis
-} from 'recharts';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { calendar, formatDate, measures, number, type Measure, type Reading } from '@/lib/health';
 
-type ChartCardProps = {
+export const color = (key: Measure) => 'var(--' + measures[key][2] + ')';
+export const tone = (hue: string) => ({ '--hue': hue } as CSSProperties);
+
+function line(values: (number | null | undefined)[], x: (index: number) => number, y: (v: number) => number) {
+  return values.map((v, i) => v == null ? '' :
+    (values[i - 1] == null ? 'M' : 'L') + x(i) + ',' + y(v)).join(' ');
+}
+
+export function Sparkline({ rows, metric }: { rows: Reading[]; metric: Measure }) {
+  const series = rows.map(r => r[metric]);
+  const values = series.filter((v): v is number => v != null);
+  if (!values.length) return null;
+  const min = Math.min(...values), max = Math.max(...values);
+  const x = (i: number) => 3 + 94 * i / Math.max(1, series.length - 1);
+  const y = (v: number) => max === min ? 16 : 28 - 24 * (v - min) / (max - min);
+  return <svg className="hos-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+    <path d={line(series, x, y)} fill="none" stroke="currentColor" strokeWidth="1.8"
+      strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    {series.map((v, i) => v != null && series[i + 1] == null &&
+      <circle key={i} cx={x(i)} cy={y(v)} r="2.5" fill="currentColor" />)}
+  </svg>;
+}
+
+type Props = {
   title: string;
-  subtitle?: string;
-  data: Record<string, string | number | null>[];
-  dataKey: string;
-  secondaryKey?: string;
-  type?: 'line' | 'area' | 'bar';
-  height?: number;
+  rows: Reading[];
+  keys: Measure[];
+  end: string;
+  initialDays?: number;
+  events?: Set<string>;
+  selected?: string;
+  onSelect?: (date: string) => void;
 };
 
-export function ChartCard({
-  title,
-  subtitle,
-  data,
-  dataKey,
-  secondaryKey,
-  type = 'line',
-  height = 290
-}: ChartCardProps) {
-  const theme = useTheme();
-  const primary = theme.palette.primary.main;
-  const secondary = theme.palette.secondary.main;
-  const gridColor = theme.palette.divider;
+export function ChartCard({ title, rows, keys, end, events, initialDays = 30, selected, onSelect }: Props) {
+  const [days, setDays] = useState(initialDays);
+  const [cursor, setCursor] = useState(end);
+  const host = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(340);
+  const fill = useId();
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
-  const commonAxes = (
-    <>
-      <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
-      <XAxis dataKey="date" tick={{ fill: theme.palette.text.secondary, fontSize: 12 }} tickLine={false} />
-      <YAxis tick={{ fill: theme.palette.text.secondary, fontSize: 12 }} tickLine={false} axisLine={false} />
-      <Tooltip
-        contentStyle={{
-          borderRadius: 8,
-          border: `1px solid ${theme.palette.divider}`,
-          background: theme.palette.background.paper,
-          color: theme.palette.text.primary
-        }}
-      />
-    </>
-  );
+  const points = calendar(rows, end, days);
+  const values = points.flatMap(row => keys.map(key => row[key])).filter((v): v is number => v != null);
+  const index = points.findIndex(row => row.date === (selected ?? cursor));
+  const pos = index < 0 ? days - 1 : index;
+  const current = points[pos];
+  const left = 44, right = Math.max(left + 1, width - 16), top = 14, bottom = 162;
+  const min = Math.min(...values), max = Math.max(...values);
+  const precision = keys.every(k => measures[k][1] === 'pt') ? 1 : 0.1;
+  const step = values.length ? Math.max(precision, Math.ceil((max - min) / (3 * precision)) * precision) : 1;
+  const low = values.length ? Math.floor(min / step) * step - (min === max ? step : 0) : 0;
+  const ticks = values.length ? Math.max(2, Math.ceil((max - low) / step)) : 3;
+  const x = (i: number) => left + (right - left) * i / (days - 1);
+  const y = (v: number) => bottom - (v - low) / (step * ticks) * (bottom - top);
+  const n = width < 330 ? 3 : width < 500 ? 4 : 5;
+  const label = (key: Measure) => measures[key][0];
+  const summary = keys.map(k => label(k) + ' ' + (current[k] == null ? '—' : number(current[k]) + ' ' + measures[k][1])).join(', ');
 
-  return (
-    <Card sx={{ height: '100%' }}>
-      <CardContent>
-        <Stack spacing={0.5} sx={{ mb: 2 }}>
-          <Typography variant="h6">{title}</Typography>
-          {subtitle && (
-            <Typography variant="body2" color="text.secondary">
-              {subtitle}
-            </Typography>
-          )}
-        </Stack>
-        <ResponsiveContainer width="100%" height={height}>
-          {type === 'area' ? (
-            <AreaChart data={data}>
-              <defs>
-                <linearGradient id={`${dataKey}-fill`} x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="5%" stopColor={primary} stopOpacity={0.34} />
-                  <stop offset="95%" stopColor={primary} stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              {commonAxes}
-              <Area dataKey={dataKey} stroke={primary} fill={`url(#${dataKey}-fill)`} strokeWidth={3} />
-              {secondaryKey && <Area dataKey={secondaryKey} stroke={secondary} fill="transparent" strokeWidth={2} />}
-            </AreaChart>
-          ) : type === 'bar' ? (
-            <BarChart data={data}>
-              {commonAxes}
-              <Bar dataKey={dataKey} fill={primary} radius={[6, 6, 0, 0]} />
-              {secondaryKey && <Bar dataKey={secondaryKey} fill={secondary} radius={[6, 6, 0, 0]} />}
-            </BarChart>
-          ) : (
-            <LineChart data={data}>
-              {commonAxes}
-              <Line dataKey={dataKey} stroke={primary} strokeWidth={3} dot={false} type="monotone" />
-              {secondaryKey && (
-                <Line dataKey={secondaryKey} stroke={secondary} strokeWidth={2.5} dot={false} type="monotone" />
-              )}
-            </LineChart>
-          )}
-        </ResponsiveContainer>
-      </CardContent>
-    </Card>
-  );
+  function select(day: string) {
+    setCursor(day);
+    onSelect?.(day);
+  }
+
+  return <article className="hos-pane hos-chartpane">
+    <div className="hos-between">
+      <h2>{title}</h2>
+      <div className="hos-ranges" role="group" aria-label="Time range">
+        {[7, 30, 90, 365].map(d => <button key={d} aria-pressed={days === d}
+          aria-label={d + ' days'} onClick={() => {
+            setDays(d);
+            if (days - pos > d) select(end);
+          }}>{d === 365 ? '1Y' : d + 'D'}</button>)}
+      </div>
+    </div>
+    <div className="hos-legend">{keys.map(k =>
+      <span key={k} style={tone(color(k))}>{label(k)} ({measures[k][1]})</span>)}</div>
+    <div ref={host} className="hos-plot">
+      {!values.length ? <p className="hos-note">No readings in these {days} days.</p> : <>
+        <svg role="img" aria-label={title + ' from ' + points[0].date + ' through ' + end}>
+          <defs><linearGradient id={fill} x1="0" x2="0" y1="0" y2="1">
+            <stop stopColor={color(keys[0])} stopOpacity=".18" />
+            <stop offset="1" stopColor={color(keys[0])} stopOpacity="0" />
+          </linearGradient></defs>
+          {Array.from({ length: ticks + 1 }, (_, i) => {
+            const val = low + i * step;
+            return <g key={i}><path d={'M' + left + ' ' + y(val) + 'H' + right} stroke="var(--line)" />
+              <text x={left - 7} y={y(val) + 4} textAnchor="end">{number(val)}</text></g>;
+          })}
+          {Array.from({ length: n }, (_, j) => {
+            const i = Math.round(j * (days - 1) / (n - 1));
+            return <text key={i} x={x(i)} y="189" textAnchor={!j ? 'start' : j === n - 1 ? 'end' : 'middle'}>
+              {formatDate(points[i].date)}
+            </text>;
+          })}
+          {keys.map((k, j) => {
+            const series = points.map(r => r[k]);
+            const path = line(series, x, y);
+            return <g key={k}>
+              {!j && series.every(v => v != null) && <path fill={'url(#' + fill + ')'}
+                d={path + ' L' + right + ',' + bottom + ' H' + left + 'Z'} />}
+              <path d={path} stroke={color(k)} strokeWidth="2.5" fill="none"
+                strokeDasharray={j ? '6 5' : undefined} strokeLinejoin="round" />
+              {series.map((v, i) => v != null && series[i - 1] == null && series[i + 1] == null &&
+                <circle key={i} cx={x(i)} cy={y(v)} r="3" fill={color(k)} />)}
+            </g>;
+          })}
+          {events && points.map((p, i) => events.has(p.date) &&
+            <circle key={p.date} cx={x(i)} cy="169" r="2.5" fill="var(--hot)" />)}
+          <path d={'M' + x(pos) + ' ' + top + 'V' + bottom} stroke="var(--soft)" opacity=".5" strokeDasharray="3 3" />
+          {keys.map(k => current[k] != null && <circle key={k} cx={x(pos)} cy={y(current[k])}
+            r="4.5" fill={color(k)} stroke="var(--paper)" strokeWidth="2" />)}
+        </svg>
+        <input type="range" min={0} max={days - 1} value={pos} aria-label="Explore daily readings"
+          aria-valuetext={current.date + ', ' + summary} onChange={e => select(points[e.target.valueAsNumber].date)} />
+      </>}
+    </div>
+    <div className="hos-caption" aria-live="polite">
+      <b>{formatDate(current.date, true)}</b>{summary}
+      {events && <span className="hos-dot" style={tone('var(--hot)')}>Timeline entry</span>}
+    </div>
+  </article>;
 }

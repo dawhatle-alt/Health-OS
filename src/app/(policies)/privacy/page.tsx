@@ -1,0 +1,88 @@
+import Link from 'next/link';
+
+export const metadata = {
+  title: 'Privacy Policy · Health OS',
+  description: 'How Health OS handles your records, Oura data and privacy requests.'
+};
+
+export default function PrivacyPage() {
+  return (
+    <>
+      <h1>Privacy Policy</h1>
+      <time dateTime="2026-12-16">Last updated December 16, 2026</time>
+      <p>
+        Health OS is a private dashboard for organizing your health records. You choose what
+        to enter or import. You can <a href="#contact">request a copy or deletion</a> of your
+        records at any time.
+      </p>
+
+      <h2>Account and device information</h2>
+      <p>
+        Google provides your verified email and basic profile when you sign in. Health OS checks
+        your email against its list of approved accounts and uses your name and email to identify
+        your records. Session cookies keep you signed in.
+      </p>
+      <p>
+        Your browser stores your display preference and any goals you set, such as a target
+        weight or sleep duration. These can remain after sign-out. Clear this site’s data on
+        each device to remove local copies.
+      </p>
+
+      <h2>Health records and imports</h2>
+      <p>
+        Your account can include vital signs, lab results, medications, supplements, workouts,
+        notes and document details. Health OS uses these records to display your history,
+        compare trends and prepare visit summaries.
+      </p>
+      <p>
+        When you import a CSV or JSON file, Health OS can store the file name, import history,
+        original data rows and measurements derived from them. Remove unrelated columns before
+        importing. A file import does not give Health OS ongoing access to your Oura account.
+      </p>
+
+      <h2>Optional Oura connection</h2>
+      <p>
+        Where direct sync is available, connecting Oura requires separate permission.
+        Depending on what you authorize, Health OS may retrieve historical and new sleep,
+        readiness, activity, heart rate, workout, stress, blood oxygen and heart health
+        measurements. It uses these to update your personal dashboard and trends.
+      </p>
+      <p>
+        You can withdraw access at any time in the Oura app under Settings → App Integrations.
+        Revocation ends permission to collect and use connected data. To remove records
+        already stored in Health OS, including manual imports, request deletion below.
+      </p>
+
+      <h2>Storage and service providers</h2>
+      <p>
+        Health OS stores records in a server-side database associated with your account.
+        Vercel hosts the site. Hosting and database providers process information to run the
+        service, and technical logs may include IP addresses, requested paths and errors.
+        Google handles sign-in. Oura handles authorization for any direct connection.
+      </p>
+      <p>
+        Health OS does not sell your health information or use it for advertising.
+        Service providers process data as needed to provide the service. Health OS may also
+        disclose information if required by law. If you print, download or share a summary, you
+        control those copies.
+      </p>
+
+      <h2>Retention, access and deletion</h2>
+      <p>
+        Health OS retains records only as long as needed to provide the history and trends
+        you request. You can review your records in the dashboard. To request access, a correction,
+        an end to processing or deletion, <a href="#contact">email the operator</a> from your
+        sign-in address. Identify the request without including health information.
+      </p>
+      <p>
+        For data obtained through the Oura API, processing must stop immediately when you
+        withdraw consent, and deletion requests must be completed within 72 hours. Deleting
+        your Health OS records leaves your original Oura account and records intact.
+      </p>
+      <p>
+        Changes to this policy will appear here with a revised date. See also the{' '}
+        <Link href="/terms">Terms of Service</Link>.
+      </p>
+    </>
+  );
+}

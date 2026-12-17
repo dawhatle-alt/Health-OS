@@ -6,7 +6,7 @@ import { prisma } from './db';
 export const toStoredDate = (value: string) => {
   const day = value.slice(0, 10);
   const date = new Date(`${day}T12:00:00.000Z`);
-  if (Number.isNaN(date.getTime())) {
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) {
     throw new Error(`Invalid Oura date: ${value}`);
   }
   return date;
@@ -67,7 +67,7 @@ export async function saveOuraDailySummaries(
         temperatureDeviation: row.temperatureDeviation,
         stressScore: row.stressScore
       };
-      // Only the API sync sends these; manual imports leave them undefined (unchanged).
+      // Both sources can supply sleep hours. File imports omit steps and active calories.
       const metricOnlyFields = {
         steps: row.steps,
         caloriesActive: row.caloriesActive,

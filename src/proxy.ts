@@ -3,18 +3,20 @@ import { getToken } from 'next-auth/jwt';
 import { isAllowedEmail } from '@/lib/auth';
 
 /**
- * Next.js 16 proxy (formerly middleware): every page and API route requires a
- * signed-in, allowlisted user. Only the sign-in page, NextAuth's own routes,
- * static assets and /api/cron/* are public (see config.matcher). Cron routes check CRON_SECRET
- * themselves, because Vercel Cron has no browser session.
+ * Policy pages are public. The Oura cron handler verifies CRON_SECRET itself.
+ * All other matched pages and APIs require a signed-in, allowlisted user.
  */
 export async function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  if (pathname === '/privacy' || pathname === '/terms' || pathname === '/api/cron/oura-sync') {
+    return NextResponse.next();
+  }
+
   const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
   if (token && isAllowedEmail(token.email)) {
     return NextResponse.next();
   }
 
-  const { pathname, search } = request.nextUrl;
   if (pathname.startsWith('/api/')) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -25,5 +27,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api/auth|api/cron/|signin|_next/static|_next/image|favicon.ico|robots.txt).*)']
+  matcher: ['/((?!api/auth|signin|_next/static|_next/image|favicon.ico|robots.txt).*)']
 };

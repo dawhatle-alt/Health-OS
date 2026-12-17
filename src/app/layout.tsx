@@ -4,7 +4,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Health OS',
-  description: 'Private personal health source-of-truth dashboard'
+  description: 'A private timeline of your health, routines and trends.'
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

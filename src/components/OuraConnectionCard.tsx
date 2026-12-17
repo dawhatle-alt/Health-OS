@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Chip, LinearProgress, Stack, Typography } from '@mui/material';
+import { useRouter } from 'next/navigation';
 
 type OuraStatus = {
   configured: boolean;
@@ -14,12 +14,12 @@ type OuraStatus = {
   daysStored: number;
 };
 
-const CALLBACK_MESSAGES: Record<string, { severity: 'success' | 'error' | 'warning'; text: string }> = {
-  connected: { severity: 'success', text: 'Oura connected. Importing your full history now; keep this page open to speed it up.' },
-  denied: { severity: 'warning', text: 'Oura access was not granted.' },
-  invalid_state: { severity: 'error', text: 'The Oura sign-in could not be verified. Please try again.' },
-  error: { severity: 'error', text: 'Connecting to Oura failed. Please try again.' },
-  not_configured: { severity: 'error', text: 'Oura is not set up on the server yet (missing OURA_CLIENT_ID, OURA_CLIENT_SECRET or TOKEN_ENCRYPTION_KEY).' }
+const messages: Record<string, string> = {
+  connected: 'Oura connected. Keep this page open while your history imports.',
+  denied: 'Oura access was not granted.',
+  invalid_state: 'We could not verify your Oura sign-in. Please try again.',
+  error: 'Could not connect to Oura. Please try again.',
+  not_configured: 'Oura setup is incomplete.'
 };
 
 const formatDate = (value: string | null) =>
@@ -34,172 +34,127 @@ function backfillProgress(backfill: NonNullable<OuraStatus['backfill']>) {
   return total > 0 ? Math.min(99, Math.max(1, Math.round(((Date.now() - through) / total) * 100))) : 0;
 }
 
+async function readStatus(): Promise<OuraStatus> {
+  const response = await fetch('/api/oura/status', { cache: 'no-store' });
+  if (!response.ok) throw new Error('Could not check your Oura connection.');
+  return response.json();
+}
+
 export function OuraConnectionCard() {
+  const router = useRouter();
   const [status, setStatus] = useState<OuraStatus | null>(null);
-  const [notice, setNotice] = useState<{ severity: 'success' | 'error' | 'warning' | 'info'; text: string } | null>(null);
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const backfillRunning = useRef(false);
+  const running = useRef(false);
+  const mounted = useRef(false);
 
-  const loadStatus = useCallback(async () => {
-    const response = await fetch('/api/oura/status', { cache: 'no-store' });
-    if (!response.ok) return null;
-    const next = (await response.json()) as OuraStatus;
-    setStatus(next);
-    return next;
-  }, []);
-
-  const syncOnce = useCallback(async () => {
-    const response = await fetch('/api/oura/sync', { method: 'POST' });
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error ?? 'Sync failed.');
-    return body as { daysSaved: number; backfillComplete: boolean };
-  }, []);
-
-  /** Keeps calling the sync route while the full-history import is unfinished. */
-  const runBackfill = useCallback(async () => {
-    if (backfillRunning.current) return;
-    backfillRunning.current = true;
+  // One POST may cover several 90-day windows. The server saves a cursor after each window.
+  const sync = useCallback(async (importHistory: boolean) => {
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
+    setNotice('');
+    let saved = 0;
     try {
-      let complete = false;
-      for (let step = 0; step < 100 && !complete; step += 1) {
-        const result = await syncOnce();
-        const latest = await loadStatus();
-        complete = result.backfillComplete;
-        if (!latest?.connected) break;
+      for (let step = 0; step < 100 && mounted.current; step += 1) {
+        const response = await fetch('/api/oura/sync', { method: 'POST' });
+        if (!response.ok) throw new Error('Sync failed. Please check the connection and try again.');
+        const result = await response.json() as { daysSaved: number; backfillComplete: boolean };
+        saved += result.daysSaved;
+        if (!mounted.current) return;
+        const latest = await readStatus();
+        setStatus(latest);
+        if (result.backfillComplete) {
+          setNotice(importHistory ? 'Oura history imported.' :
+            `Synced ${saved} day${saved === 1 ? '' : 's'} from Oura.`);
+          return;
+        }
+        if (!latest.connected || latest.status !== 'active') return;
       }
-      if (complete) {
-        setNotice({ severity: 'success', text: 'Your full Oura history is imported. New data syncs automatically every day.' });
-      }
-    } catch (error) {
-      setNotice({ severity: 'error', text: error instanceof Error ? error.message : 'Sync failed.' });
-      await loadStatus();
+      setNotice('Import paused. Choose Sync now to continue.');
+    } catch {
+      const latest = await readStatus().catch(() => null);
+      if (latest) setStatus(latest);
+      setNotice(latest?.lastSyncError ? '' : 'Could not finish syncing. Please try again.');
     } finally {
-      backfillRunning.current = false;
+      running.current = false;
       setBusy(false);
+      // The shared layout supplies the table, dashboard and trends from one server snapshot.
+      if (saved > 0 && mounted.current) router.refresh();
     }
-  }, [loadStatus, syncOnce]);
+  }, [router]);
 
   useEffect(() => {
-    const result = new URLSearchParams(window.location.search).get('oura');
-    if (result) window.history.replaceState(null, '', window.location.pathname);
+    mounted.current = true;
     let cancelled = false;
-    fetch('/api/oura/status', { cache: 'no-store' })
-      .then((response) => (response.ok ? (response.json() as Promise<OuraStatus>) : null))
-      .then((current) => {
-        if (cancelled) return;
-        if (current) setStatus(current);
-        if (result && CALLBACK_MESSAGES[result]) setNotice(CALLBACK_MESSAGES[result]);
-        if (current?.connected && current.status === 'active' && current.backfill && !current.backfill.complete) {
-          void runBackfill();
-        }
-      })
-      .catch(() => undefined);
+    readStatus().then(current => {
+      if (cancelled) return;
+      setStatus(current);
+      const url = new URL(window.location.href);
+      const result = url.searchParams.get('oura');
+      if (result) {
+        if (Object.hasOwn(messages, result)) setNotice(messages[result]);
+        url.searchParams.delete('oura');
+        window.history.replaceState(window.history.state, '', url);
+      }
+      if (current.configured && current.connected && current.status === 'active' &&
+          current.backfill && !current.backfill.complete) {
+        void sync(true);
+      }
+    }).catch(() => {
+      if (!cancelled) setNotice('Could not check your Oura connection. Reload the page to try again.');
+    });
     return () => {
       cancelled = true;
+      mounted.current = false;
     };
-  }, [runBackfill]);
+  }, [sync]);
 
-  const syncNow = async () => {
-    if (status?.backfill && !status.backfill.complete) return runBackfill();
+  async function disconnect() {
+    if (!window.confirm('Disconnect Oura? Imported records will stay in Health OS.')) return;
     setBusy(true);
     try {
-      const result = await syncOnce();
-      setNotice({ severity: 'success', text: `Synced ${result.daysSaved} day${result.daysSaved === 1 ? '' : 's'} from Oura.` });
-    } catch (error) {
-      setNotice({ severity: 'error', text: error instanceof Error ? error.message : 'Sync failed.' });
+      const response = await fetch('/api/oura/disconnect', { method: 'POST' });
+      if (!response.ok) throw new Error('Disconnect failed.');
+      setStatus(await readStatus());
+      setNotice('Oura disconnected. Your imported records were kept.');
+    } catch {
+      setNotice('Could not confirm disconnection. Reload the page to check.');
     } finally {
-      await loadStatus();
       setBusy(false);
     }
-  };
+  }
 
-  const disconnect = async () => {
-    if (!window.confirm('Disconnect Oura? Data already imported stays in Health OS.')) return;
-    setBusy(true);
-    try {
-      await fetch('/api/oura/disconnect', { method: 'POST' });
-      setNotice({ severity: 'info', text: 'Oura disconnected. Your imported data was kept.' });
-    } finally {
-      await loadStatus();
-      setBusy(false);
-    }
-  };
-
-  const needsReconnect = status?.connected && status.status === 'needs_reconnect';
-  const backfill = status?.backfill;
-
-  return (
-    <Card>
-      <CardContent>
-        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
-          <Box>
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
-              <Typography variant="h6">Oura account</Typography>
-              {status && (
-                <Chip
-                  size="small"
-                  label={needsReconnect ? 'Reconnect needed' : status.connected ? 'Connected' : 'Not connected'}
-                  color={needsReconnect ? 'warning' : status.connected ? 'success' : 'default'}
-                />
-              )}
-            </Stack>
-            <Typography color="text.secondary" variant="body2">
-              {!status
-                ? 'Checking connection...'
-                : status.connected
-                  ? `${status.daysStored} days stored. Last sync: ${formatDate(status.lastSyncAt)}. Syncs automatically every morning.`
-                  : 'Sign in to Oura once and Health OS imports your full history, then syncs new data every day.'}
-            </Typography>
-          </Box>
-          <Stack direction="row" spacing={1}>
-            {status && (!status.connected || needsReconnect) && (
-              <Button variant="contained" href="/api/oura/connect" disabled={!status.configured}>
-                {needsReconnect ? 'Reconnect Oura' : 'Connect Oura'}
-              </Button>
-            )}
-            {status?.connected && !needsReconnect && (
-              <Button variant="contained" onClick={syncNow} disabled={busy}>
-                {busy ? 'Syncing...' : 'Sync now'}
-              </Button>
-            )}
-            {status?.connected && (
-              <Button variant="outlined" color="inherit" onClick={disconnect} disabled={busy}>
-                Disconnect
-              </Button>
-            )}
-          </Stack>
-        </Stack>
-
-        {status && !status.configured && (
-          <Alert severity="info" sx={{ mt: 2 }}>
-            Oura isn&apos;t set up on the server yet. Add OURA_CLIENT_ID, OURA_CLIENT_SECRET and TOKEN_ENCRYPTION_KEY to the
-            environment, then redeploy.
-          </Alert>
-        )}
-
-        {status?.connected && backfill && !backfill.complete && (
-          <Box sx={{ mt: 2 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              {backfill.earliestDay
-                ? `Importing full history (back to ${backfill.earliestDay}). Imported back to ${backfill.backfilledThrough ?? '...'}.`
-                : 'Finding how far back your Oura history goes...'}
-            </Typography>
-            <LinearProgress variant={backfill.earliestDay ? 'determinate' : 'indeterminate'} value={backfillProgress(backfill)} />
-          </Box>
-        )}
-
-        {status?.lastSyncError && (
-          <Alert severity="warning" sx={{ mt: 2 }}>
-            Last sync problem: {status.lastSyncError}
-          </Alert>
-        )}
-        {notice && (
-          <Alert severity={notice.severity} sx={{ mt: 2 }} onClose={() => setNotice(null)}>
-            {notice.text}
-          </Alert>
-        )}
-      </CardContent>
-    </Card>
-  );
+  const reconnect = status?.status === 'needs_reconnect';
+  const history = status?.backfill;
+  return <section className="hos-pane hos-stack" aria-label="Oura account">
+    <div className="hos-between">
+      <h2>Oura account</h2>
+      {status && <b>{reconnect ? 'Reconnect needed' : status.connected ? 'Connected' : 'Not connected'}</b>}
+    </div>
+    {!status && !notice && <p role="status">Checking connection…</p>}
+    {status && <>
+      <p className="hos-note">{status.connected
+        ? `${status.daysStored} days stored · Last sync ${formatDate(status.lastSyncAt)}`
+        : 'Connect your Oura account to import your history and keep your readings up to date.'}</p>
+      {!status.configured && <p>Set OURA_CLIENT_ID, OURA_CLIENT_SECRET and TOKEN_ENCRYPTION_KEY on the server, then redeploy.</p>}
+      <div className="hos-row">
+        {status.configured && (!status.connected || reconnect) &&
+          <a className="hos-action" href="/api/oura/connect">{reconnect ? 'Reconnect Oura' : 'Connect Oura'}</a>}
+        {status.configured && status.connected && !reconnect &&
+          <button className="hos-action" onClick={() => void sync(Boolean(history && !history.complete))} disabled={busy}>
+            {busy ? 'Working…' : 'Sync now'}
+          </button>}
+        {status.connected && <button className="hos-link" onClick={disconnect} disabled={busy}>Disconnect</button>}
+      </div>
+      {history && !history.complete && !reconnect && <>
+        <p className="hos-note" role="status">{history.earliestDay
+          ? `Importing back to ${history.earliestDay}. Latest checkpoint ${history.backfilledThrough ?? 'pending'}.`
+          : 'Looking for your earliest Oura readings…'}</p>
+        <progress max={100} value={history.earliestDay ? backfillProgress(history) : undefined} aria-label="Oura history import" />
+      </>}
+      {status.lastSyncError && <p role="alert">{status.lastSyncError}</p>}
+    </>}
+    {notice && <p role="status">{notice}</p>}
+  </section>;
 }

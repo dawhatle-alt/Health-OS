@@ -7,11 +7,11 @@ It is not for diagnosis or medical advice. It organizes personal data, tracks tr
 ## Stack
 
 - Next.js App Router + TypeScript
-- Material UI with a premium admin-dashboard layout
+- Material UI theme and responsive CSS for the health workspace
 - Tailwind CSS available for utility styling
 - Prisma ORM with PostgreSQL
 - Supabase-ready database, auth, and storage hooks
-- Recharts for dashboard visualization
+- Interactive SVG trends, calendar-day comparisons and a canvas waveform
 - Zod for import and upload validation
 - NextAuth (Google sign-in) with an email allowlist
 
@@ -28,7 +28,7 @@ Open `http://localhost:3000/dashboard`. You will be sent to `/signin` first.
 
 ## Authentication
 
-Every page and API route requires sign-in with an allowlisted Google account. Only `/signin` and NextAuth's own `/api/auth/*` routes are public.
+Health records and account APIs require sign-in with an allowlisted Google account. The sign-in page, NextAuth routes, `/privacy` and `/terms` are public. The scheduled job at `/api/cron/oura-sync` requires its own bearer secret.
 
 1. In Google Cloud Console, open APIs & Services > Credentials and create an OAuth client ID of type "Web application".
 2. Add the authorized redirect URI `http://localhost:3000/api/auth/callback/google` (and `https://<your-domain>/api/auth/callback/google` for production).
@@ -44,7 +44,7 @@ ALLOWED_EMAILS="you@example.com"
 
 `ALLOWED_EMAILS` is a comma-separated list. If it is empty, nobody can sign in. Only verified Google emails are accepted, and sessions last 12 hours.
 
-Protection is layered: `src/proxy.ts` redirects signed-out page requests to `/signin` and returns `401` for API requests, and each API route also checks the session on the server with `requireApiSession()`. New API routes should call it too.
+Protection is layered: `src/proxy.ts` redirects signed-out page requests to `/signin` and returns `401` for API requests, and account APIs also check the session on the server with `requireApiSession()`.
 
 ## Database
 
@@ -55,13 +55,14 @@ npm run prisma:migrate
 npm run prisma:seed
 ```
 
-The dashboard reads `HealthMetricDaily` from the database and falls back to the bundled demo data when `DATABASE_URL` is unset, the database can't be reached, or there are no rows yet. Imports and dashboard reads belong to the signed-in Google account: the first sign-in creates a `User` row for that email, and each account only sees its own data. If you imported data earlier under the old `HEALTH_OS_OWNER_EMAIL` setting, it shows up automatically when you sign in with that same email. `prisma:seed` only touches the `demo@health-os.local` account, which nobody signs in as.
+The signed-in area uses a shared account snapshot. Without `DATABASE_URL`, it displays a labeled, read-only demo. With a database, new accounts show empty states, and failed reads show a retry screen. Imports and dashboard reads belong to the signed-in Google account: the first sign-in creates a `User` row for that email, and each account only sees its own data. If you imported data earlier under the old `HEALTH_OS_OWNER_EMAIL` setting, it shows up automatically when you sign in with that same email. `prisma:seed` only touches the `demo@health-os.local` account, which nobody signs in as.
 
 The Prisma schema includes:
 
 - User
 - HealthMetricDaily
 - OuraDailySummary
+- OuraConnection
 - LabPanel and LabResult
 - VitalMeasurement
 - Medication and Supplement
@@ -85,32 +86,42 @@ The Google OAuth client needs `<NEXTAUTH_URL>/api/auth/callback/google` as an au
 
 ## Oura sync
 
-Health OS connects to Oura with OAuth2 (Oura API v2). On the **Oura** page, **Connect Oura** sends you to Oura's consent screen; after you approve, the app imports your full Oura history (newest first, 90 days per step, resuming where it stopped) and then a Vercel Cron job (`vercel.json`, daily at 14:00 UTC) re-syncs at least the last 7 days every morning. **Sync now** runs a sync on demand.
+The Oura page in the Records menu supports both file imports and a connected account. Demo mode stays read-only.
 
-Setup:
+1. Register the exact redirect URI `<NEXTAUTH_URL>/api/oura/callback` in the [Oura app settings](https://developer.ouraring.com). If you set `OURA_REDIRECT_URI`, register that exact URL instead.
+2. Configure `OURA_CLIENT_ID` and `OURA_CLIENT_SECRET` on the server. If missing, generate a persistent `TOKEN_ENCRYPTION_KEY` with `openssl rand -base64 32` and a separate `CRON_SECRET` with `openssl rand -hex 32`. Keep the encryption key stable so stored tokens remain readable.
+3. Verify that the database has the `OuraConnection` table. Apply `supabase/migrations/20261211_add_oura_connection.sql` only if the migration has not already run. Deploy the updated app with these settings.
+4. Sign in to Health OS and choose **Records → Oura → Connect Oura**. Approve access in Oura. History imports newest first in batches of up to 90 days. Keeping the page open lets it continue. The database retains imported history beyond the dashboard's recent snapshot.
 
-1. Create an app at https://developer.ouraring.com (My Applications). Redirect URI: `<NEXTAUTH_URL>/api/oura/callback`.
-2. Set `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`) and `CRON_SECRET` (`openssl rand -hex 32`).
-3. Apply `supabase/migrations/20261211_add_oura_connection.sql` (or `prisma db push` locally).
+Vercel Cron runs at 14:00 UTC daily. It resumes unfinished imports or refreshes at least seven recent days. **Sync now** runs on demand. **Disconnect** removes the saved tokens and retains imported records.
 
-How it works:
+The server encrypts tokens with AES-256-GCM and serializes refreshes with a database row lock. The sync saves Oura summaries and workout counts in `OuraDailySummary` and daily metrics including sleep hours, steps and active calories in `HealthMetricDaily`. Large time series are omitted from the stored payload. Manual vitals retain their display precedence.
 
-- Tokens live in `OuraConnection`, AES-256-GCM encrypted with `TOKEN_ENCRYPTION_KEY`, and never reach the browser. Oura refresh tokens are single use, so refreshes happen under a row lock and the new refresh token is saved immediately. If Oura rejects it, the connection is marked `needs_reconnect` and the page shows **Reconnect Oura**.
-- Each day merges `daily_sleep`, `daily_readiness`, `daily_activity`, `daily_stress`, `sleep` and `workout` into `OuraDailySummary` (raw payload kept, minus the large per-minute series) and `HealthMetricDaily` (sleep/readiness/activity scores, HRV, lowest heart rate, breathing rate, temperature deviation, sleep hours, steps, active calories). Values you entered yourself, like weight, are never overwritten.
-- `/api/cron/oura-sync` is public to the sign-in proxy but requires `Authorization: Bearer $CRON_SECRET`.
+## Using the workspace
+
+- Today shows the latest recorded day. A readiness dial appears only with a score for that date. Weekly deltas require a reading exactly seven days earlier.
+- Select a metric to open Trends. Choose a range, pick an end date and drag across the chart or use the arrow keys to inspect a day. Missing days stay blank.
+- The menu searches sections and record titles. Timeline compares separate 30-day windows before and after each event, excluding the event itself. The counts indicate how much data is available.
+- Labs groups results by exact marker and unit. Pins last during navigation. References are taken from the panel. Documents are metadata only.
+- My progress saves user-entered targets in browser storage per account. Remove a target by clearing its field and saving. Visit summary supports local printing and PDF via the print dialog. Typed questions are not persisted.
+- Import data reads CSV or JSON daily summaries. CSV headers include `date`, `readiness_score`, `sleep_score`, `sleep_hours`, `hrv_ms` and `resting_heart_rate`. Use YYYY-MM-DD calendar dates.
+- Manual measurements are merged by calendar date, with the latest nonempty manual value taking precedence for each field. The snapshot loads up to 400 daily rows, 500 vitals, 500 workouts, 500 events, 200 documents and 100 imports. Older events may lack metric history.
+- Run `npm test` for calendar, comparison, lab grouping, access and Oura import tests. Run `npm run lint`, `npm run typecheck` and `npm run build` before merging.
 
 ## API Routes
 
-- `GET /api/health-summary`: read-only AI-ready summary with source-linked deterministic insights.
-- `GET /api/oura/connect`, `GET /api/oura/callback`: Oura OAuth sign-in.
-- `GET /api/oura/status`, `POST /api/oura/sync`, `POST /api/oura/disconnect`: connection status, sync now, disconnect (keeps data).
-- `GET /api/cron/oura-sync`: daily sync for Vercel Cron (CRON_SECRET).
+- `POST /api/records` adds one manual vital, workout, timeline event, lab result, medication or supplement to the signed-in account. Each manual lab entry creates a single-result panel.
+
+- `GET /api/health-summary`: read-only summary with date-linked weekly comparisons and an explicit data source.
+- `GET /api/oura/connect` and `GET /api/oura/callback` start and complete Oura authorization.
+- `GET /api/oura/status`, `POST /api/oura/sync` and `POST /api/oura/disconnect` manage the signed-in user's connection.
+- `GET /api/cron/oura-sync` runs scheduled sync with `Authorization: Bearer $CRON_SECRET`.
 - `POST /api/oura/import`: validates Oura JSON rows (one object or an array) and upserts them into `OuraDailySummary` and `HealthMetricDaily`, one row per day. Re-importing a day updates it. Each call is logged in `DataImport`.
 - `POST /api/documents/upload`: validates document metadata and returns the private storage target shape.
 
 ## Security Notes
 
-- All pages and API routes require an allowlisted Google sign-in (see Authentication).
+- Account pages and user data APIs require an allowlisted Google sign-in (see Authentication).
 - Keep Supabase service keys and Oura tokens server-side only.
 - Encrypt sensitive tokens with `TOKEN_ENCRYPTION_KEY`.
 - Store PDFs, CSVs, and images in private storage buckets.
