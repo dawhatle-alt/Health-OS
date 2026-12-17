@@ -2,14 +2,15 @@ import { z } from 'zod';
 
 export const ouraDailyImportSchema = z.object({
   date: z.string().min(8),
-  sleepScore: z.coerce.number().min(0).max(100).optional(),
-  readinessScore: z.coerce.number().min(0).max(100).optional(),
-  activityScore: z.coerce.number().min(0).max(100).optional(),
+  sleepHours: z.coerce.number().min(0).max(24).optional(),
+  sleepScore: z.coerce.number().int().min(0).max(100).optional(),
+  readinessScore: z.coerce.number().int().min(0).max(100).optional(),
+  activityScore: z.coerce.number().int().min(0).max(100).optional(),
   hrvMs: z.coerce.number().positive().optional(),
   restingHeartRateBpm: z.coerce.number().positive().optional(),
   respiratoryRate: z.coerce.number().positive().optional(),
   temperatureDeviation: z.coerce.number().optional(),
-  stressScore: z.coerce.number().min(0).max(100).optional()
+  stressScore: z.coerce.number().int().min(0).max(100).optional()
 });
 
 export const uploadMetadataSchema = z.object({

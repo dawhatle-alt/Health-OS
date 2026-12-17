@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
-import { Gauge, LogIn } from 'lucide-react';
+import { Activity, LogIn } from 'lucide-react';
 
 const errorMessages: Record<string, string> = {
   AccessDenied: 'That Google account is not allowed to use Health OS.',
@@ -31,7 +31,7 @@ export function SignInCard() {
         minHeight: '100vh',
         display: 'grid',
         placeItems: 'center',
-        bgcolor: 'background.default',
+        background: 'radial-gradient(ellipse at 72% 15%, #1d6b68, #0c242c 80%)',
         px: 2
       }}
     >
@@ -49,12 +49,12 @@ export function SignInCard() {
                 bgcolor: 'primary.main'
               }}
             >
-              <Gauge size={28} />
+              <Activity size={28} />
             </Box>
             <Box>
               <Typography variant="h5">Sign in to Health OS</Typography>
               <Typography color="text.secondary" sx={{ mt: 1 }}>
-                Your private health source of truth. Access is limited to approved accounts.
+                Your readings, records and routines in one private space.
               </Typography>
             </Box>
             {error && (
