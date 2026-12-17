@@ -140,7 +140,9 @@ export function OuraConnectionCard() {
       {!status.configured && <p>Set OURA_CLIENT_ID, OURA_CLIENT_SECRET and TOKEN_ENCRYPTION_KEY on the server, then redeploy.</p>}
       <div className="hos-row">
         {status.configured && (!status.connected || reconnect) &&
-          <a className="hos-action" href="/api/oura/connect">{reconnect ? 'Reconnect Oura' : 'Connect Oura'}</a>}
+          <form action="/api/oura/connect" method="get">
+            <button className="hos-action" type="submit">{reconnect ? 'Reconnect Oura' : 'Connect Oura'}</button>
+          </form>}
         {status.configured && status.connected && !reconnect &&
           <button className="hos-action" onClick={() => void sync(Boolean(history && !history.complete))} disabled={busy}>
             {busy ? 'Working…' : 'Sync now'}
