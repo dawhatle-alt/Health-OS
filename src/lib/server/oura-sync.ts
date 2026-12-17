@@ -3,6 +3,7 @@ import { decryptSecret, encryptSecret } from '@/lib/security';
 import { mergeOuraCollections } from '@/lib/oura-api-mapping';
 import { prisma } from './db';
 import { saveOuraDailySummaries } from './oura-store';
+import { hasCompletedOuraHistory, ouraGrants } from './oura-scopes';
 import {
   OuraApiError,
   OuraAuthError,
@@ -95,7 +96,7 @@ async function withAccessToken<T>(connection: OuraConnection, work: (token: stri
 }
 
 /** The OAuth scope each endpoint needs. Oura's consent screen lets people untick scopes. */
-const ENDPOINT_SCOPE: Record<string, string> = {
+const ENDPOINT_SCOPE: Record<string, 'daily' | 'workout'> = {
   daily_sleep: 'daily',
   daily_readiness: 'daily',
   daily_activity: 'daily',
@@ -114,8 +115,7 @@ const OPTIONAL_ENDPOINTS = new Set(['workout', 'daily_stress']);
  * Oura membership lapsed and we must not mark the backfill finished with nothing imported.
  */
 async function fetchIfGranted(connection: OuraConnection, path: string, token: string, start: string, end: string) {
-  const granted = connection.scopes?.split(/[\s,]+/).filter(Boolean);
-  if (granted && granted.length > 0 && !granted.includes(ENDPOINT_SCOPE[path])) return [];
+  if (!ouraGrants(connection.scopes)[ENDPOINT_SCOPE[path]]) return [];
   try {
     return await fetchOuraCollection(path, token, start, end);
   } catch (error) {
@@ -237,14 +237,26 @@ export async function runBackfillStep(connectionId: string, budgetMs: number): P
   let daysSaved = 0;
 
   try {
-    if (!connection.backfillEarliestDate && !connection.backfillCompletedAt) {
+    if (!connection.backfillEarliestDate && !hasCompletedOuraHistory(connection)) {
       const earliest = await findEarliestDay(connection);
-      connection = await prisma.ouraConnection.update({
-        where: { id: connectionId },
-        data: earliest
-          ? { backfillEarliestDate: dayToDate(earliest), backfillCursor: dayToDate(addDays(latestDay(), 1)) }
-          : { backfillCompletedAt: new Date(), lastSyncAt: new Date(), lastSyncError: null }
+      // Canonicalize only after discovery succeeds. A truly empty account then stays
+      // complete. Do not reset a newer connection or another worker's saved progress.
+      const initialized = await prisma.ouraConnection.updateMany({
+        where: {
+          id: connectionId, status: 'active', connectedAt: connection.connectedAt,
+          backfillEarliestDate: null, backfillCursor: null, backfillCompletedAt: connection.backfillCompletedAt
+        },
+        data: {
+          scopes: ouraGrants(connection.scopes).canonical,
+          lastSyncError: null,
+          ...(earliest
+            ? { backfillEarliestDate: dayToDate(earliest), backfillCursor: dayToDate(addDays(latestDay(), 1)),
+                backfillCompletedAt: null }
+            : { backfillCompletedAt: new Date(), lastSyncAt: new Date() })
+        }
       });
+      connection = await prisma.ouraConnection.findUniqueOrThrow({ where: { id: connectionId } });
+      if (!initialized.count) return backfillOutcome(connection, 0);
     }
 
     let chunks = 0;
@@ -275,9 +287,13 @@ export async function runBackfillStep(connectionId: string, budgetMs: number): P
     throw error;
   }
 
+  return backfillOutcome(connection, daysSaved);
+}
+
+function backfillOutcome(connection: OuraConnection, daysSaved: number): SyncOutcome {
   return {
     daysSaved,
-    backfillComplete: Boolean(connection.backfillCompletedAt),
+    backfillComplete: hasCompletedOuraHistory(connection),
     backfilledThrough: connection.backfillCursor ? toDay(connection.backfillCursor) : null,
     earliestDay: connection.backfillEarliestDate ? toDay(connection.backfillEarliestDate) : null
   };
@@ -316,14 +332,18 @@ export async function syncConnection(connectionId: string, budgetMs: number): Pr
   if (connection.status !== 'active') {
     throw new OuraAuthError('Oura needs to be reconnected.');
   }
-  if (!connection.backfillCompletedAt) {
+  const grants = ouraGrants(connection.scopes);
+  if (!grants.daily && !grants.workout) {
+    const message = 'Reconnect Oura and allow daily summaries or workouts to import readings.';
+    await prisma.ouraConnection.updateMany({
+      where: { id: connectionId, connectedAt: connection.connectedAt },
+      data: { status: 'needs_reconnect', lastSyncError: message }
+    });
+    throw new OuraAuthError(message);
+  }
+  if (!hasCompletedOuraHistory(connection)) {
     return runBackfillStep(connectionId, budgetMs);
   }
   const daysSaved = await runRecentSync(connectionId);
-  return {
-    daysSaved,
-    backfillComplete: true,
-    backfilledThrough: connection.backfillCursor ? toDay(connection.backfillCursor) : null,
-    earliestDay: connection.backfillEarliestDate ? toDay(connection.backfillEarliestDate) : null
-  };
+  return backfillOutcome(connection, daysSaved);
 }

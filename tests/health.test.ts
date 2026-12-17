@@ -6,6 +6,7 @@ import { GET as cronSync } from '../src/app/api/cron/oura-sync/route';
 import { normalizeOuraDailyPayload } from '../src/lib/oura';
 import { mergeOuraCollections } from '../src/lib/oura-api-mapping';
 import { isValidOuraDate } from '../src/lib/server/oura-store';
+import { hasCompletedOuraHistory, ouraGrants } from '../src/lib/server/oura-scopes';
 import { around, calendar, latest, markers, mergeVitals, offset, type Panel } from '../src/lib/health';
 import { deterministicInsights } from '../src/lib/insights';
 
@@ -118,4 +119,32 @@ test('file imports and Oura sync share sleep hours and respect missing values', 
   assert.equal(api.caloriesActive, 250);
   assert.equal(api.workoutCount, 1);
   assert.equal(api.sleepScore, undefined);
+});
+
+test('Oura accepts both scope formats and respects partial or unrelated grants', () => {
+  const both = ouraGrants('extapi:daily extapi:heartrate extapi:workout extapi:spo2');
+  assert.equal(both.daily, true);
+  assert.equal(both.workout, true);
+  assert.equal(ouraGrants('extapi:daily, extapi:spo2').workout, false);
+  assert.equal(ouraGrants('extapi:workout').daily, false);
+  assert.equal(ouraGrants('daily workout').daily, true);
+  assert.equal(ouraGrants('daily,extapi:workout').workout, true);
+  assert.equal(ouraGrants('other:daily extapi:daily_extra').daily, false);
+  assert.equal(ouraGrants('extapi:heartrate').workout, false);
+  assert.equal(ouraGrants(null).daily, true);
+  assert.equal(ouraGrants(null).workout, true);
+});
+
+test('only a skipped empty history is reopened and a verified empty result stays complete', () => {
+  const time = new Date('2026-01-01T12:00:00Z');
+  const empty = { scopes: 'extapi:daily extapi:workout', backfillCompletedAt: time,
+    backfillEarliestDate: null, backfillCursor: null };
+  assert.equal(hasCompletedOuraHistory(empty), false);
+  assert.equal(hasCompletedOuraHistory({ ...empty, scopes: 'extapi:daily' }), false);
+  assert.equal(hasCompletedOuraHistory({ ...empty, scopes: 'extapi:workout' }), false);
+  assert.equal(hasCompletedOuraHistory({ ...empty, scopes: ouraGrants(empty.scopes).canonical }), true);
+  assert.equal(hasCompletedOuraHistory({ ...empty, scopes: 'daily workout' }), true);
+  assert.equal(hasCompletedOuraHistory({ ...empty, scopes: null }), true);
+  assert.equal(hasCompletedOuraHistory({ ...empty, backfillEarliestDate: time, backfillCursor: time }), true);
+  assert.equal(hasCompletedOuraHistory({ ...empty, backfillCompletedAt: null, backfillCursor: time }), false);
 });
