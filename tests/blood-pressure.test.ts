@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clockLabel, dailyPressure, newReadings, pressureCSV, pressureError, pressureKey } from '../src/lib/blood-pressure';
+import { clockLabel, dailyPressure, newReadings, pressureCSV, pressureError, pressureKey, sharesVitalDate } from '../src/lib/blood-pressure';
 import { mergeVitals } from '../src/lib/health';
 
 const today = '2025-02-01';
@@ -60,4 +60,15 @@ test('daily means use complete pairs, retain raw readings and leave resting hear
     { date: today, weightLb: 155, restingHeartRateBpm: 55, systolicBp: 121.5, diastolicBp: 81.5 }
   ]);
   assert.equal(vitals[0].systolicBp, 123);
+});
+
+test('a combined vital keeps its date locked through repeated edits', () => {
+  const pair = { systolicBp: 120, diastolicBp: 80, weightLb: null, sleepHours: null };
+  assert.equal(sharesVitalDate(pair), false);
+  for (const extra of [{ weightLb: 165 }, { sleepHours: 0 }, { restingHeartRateBpm: 55 }, { waistIn: 35 }, { bodyFatPct: 21 }]) {
+    const original = { ...pair, ...extra };
+    const afterEdit = { ...original, bpTime: '12:15', cuffPulseBpm: 63 };
+    assert.equal(sharesVitalDate(original), true);
+    assert.equal(sharesVitalDate(afterEdit), true);
+  }
 });

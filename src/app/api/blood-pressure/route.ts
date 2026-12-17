@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { badRequest, readJsonBody } from '@/lib/api-errors';
 import { requireApiSession } from '@/lib/api-auth';
-import { newReadings, pressureError, pressureKey } from '@/lib/blood-pressure';
+import { newReadings, pressureError, pressureKey, sharesVitalDate } from '@/lib/blood-pressure';
 import { iso } from '@/lib/health';
 import { wrongOrigin } from '@/lib/server/attachments';
 import { getCurrentUserId } from '@/lib/server/current-user';
@@ -47,7 +47,8 @@ export async function POST(request: Request) {
       const history = await tx.vitalMeasurement.findMany({
         where: { userId, systolicBp: { not: null }, diastolicBp: { not: null } },
         select: { id: true, measuredAt: true, bpTime: true, systolicBp: true, diastolicBp: true,
-          cuffPulseBpm: true, bpOriginalKey: true, source: true }
+          cuffPulseBpm: true, bpOriginalKey: true, source: true, weightLb: true, bodyFatPct: true,
+          waistIn: true, sleepHours: true, restingHeartRateBpm: true }
       });
       const existing = new Set<string>();
       for (const v of history) {
@@ -70,7 +71,7 @@ export async function POST(request: Request) {
       if (command.action === 'edit') {
         const original = history.find(v => v.id === command.id);
         if (!original) return badRequest('Reading not found. Refresh your log.');
-        if (!original.bpTime && iso(original.measuredAt) !== command.rows[0].date)
+        if (sharesVitalDate(original) && iso(original.measuredAt) !== command.rows[0].date)
           return badRequest('Keep the original date for a reading saved with other vitals.');
         const { count } = await tx.vitalMeasurement.updateMany({ where: { id: command.id, userId },
           data: { ...values[0], bpOriginalKey: original.source === 'bp-csv' ? original.bpOriginalKey : values[0].bpOriginalKey } });

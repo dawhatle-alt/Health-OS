@@ -7,7 +7,7 @@ import Papa from 'papaparse';
 import { ChevronLeft, ChevronRight, FileUp, Plus } from 'lucide-react';
 import { Heading, useHealth } from './AppFrame';
 import { ChartCard } from './ChartCard';
-import { clockLabel, dailyPressure, hasPressure, pressureCSV, pressureError, type PressureInput, type PressureVital } from '@/lib/blood-pressure';
+import { clockLabel, dailyPressure, hasPressure, pressureCSV, pressureError, sharesVitalDate, type PressureInput, type PressureVital } from '@/lib/blood-pressure';
 import { formatDate, number, offset } from '@/lib/health';
 
 type Mode = 'add' | 'import' | PressureVital | null;
@@ -28,6 +28,7 @@ async function submit(action: 'add' | 'edit' | 'preview' | 'import', rows: Press
 function PressureForm({ mode, close }: { mode: NonNullable<Mode>; close: (status: string) => void }) {
   const { data } = useHealth();
   const editing = typeof mode === 'object' ? mode : null;
+  const shared = !!editing && sharesVitalDate(editing);
   const [preview, setPreview] = useState<{ rows: PressureInput[]; pending: number; skipped: number }>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -93,8 +94,9 @@ function PressureForm({ mode, close }: { mode: NonNullable<Mode>; close: (status
         <small>First {Math.min(5, preview.rows.length)} of {preview.rows.length} rows. Nothing has been saved yet.</small>
       </>}
     </> : <>
+      {shared && <p className="hos-note">This entry includes other vitals. The date stays fixed and notes apply to the whole entry.</p>}
       <div className="bp-fields">
-        <label>Date<input required type="date" name="date" max={data.today} min="1900-01-01" readOnly={!!editing && !editing.bpTime}
+        <label>Date<input required type="date" name="date" max={data.today} min="1900-01-01" readOnly={shared}
           defaultValue={editing?.measuredAt ?? data.today} /></label>
         <label>Local time<input required type="time" name="time" defaultValue={editing?.bpTime} /></label>
         <label>Systolic (mmHg)<input type="number" name="sys" required min={1} max={999} inputMode="numeric" defaultValue={editing?.systolicBp} /></label>

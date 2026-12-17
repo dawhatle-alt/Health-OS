@@ -8,6 +8,14 @@ export type PressureVital = VitalMeasurement & { systolicBp: number; diastolicBp
 export const hasPressure = (v: VitalMeasurement): v is PressureVital =>
   v.systolicBp != null && v.diastolicBp != null;
 
+// General vitals can share a date and note with a BP pair, even after a clock time is added.
+export function sharesVitalDate(v: {
+  weightLb?: number | null; bodyFatPct?: number | null; waistIn?: number | null;
+  sleepHours?: number | null; restingHeartRateBpm?: number | null;
+}) {
+  return [v.weightLb, v.bodyFatPct, v.waistIn, v.sleepHours, v.restingHeartRateBpm].some(n => n != null);
+}
+
 export const pressureKey = (r: PressureInput) => [r.date, r.time, r.sys, r.dia, r.pulse ?? ''].join('|');
 export function newReadings(rows: PressureInput[], existing: Set<string>) {
   const seen = new Set(existing);
