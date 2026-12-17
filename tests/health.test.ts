@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { NextRequest } from 'next/server';
+import { proxy } from '../src/proxy';
 import { around, calendar, latest, markers, mergeVitals, offset, type Panel } from '../src/lib/health';
 import { deterministicInsights } from '../src/lib/insights';
 
@@ -62,4 +64,23 @@ test('lab values are chronological and incompatible units stay separate', () => 
   });
   const series = markers([panel('2026-04-02', 'mg/dL', 4), panel('2026-04-01', 'mg/dL', 3), panel('2026-04-03', 'mmol/L', 2)]);
   assert.deepEqual([...series.values()].map(group => group.map(r => r.value)), [[3, 4], [2]]);
+});
+
+test('signed-out visitors can read the two policy pages while account routes stay private', async () => {
+  const visit = (path: string) => proxy(new NextRequest(new URL(path, 'https://example.org')));
+
+  for (const path of ['/privacy', '/terms', '/privacy?from=signin']) {
+    const response = await visit(path);
+    assert.equal(response.headers.get('x-middleware-next'), '1', path);
+  }
+
+  for (const path of ['/dashboard', '/settings', '/privacy/account', '/terms-extra']) {
+    const response = await visit(path);
+    assert.equal(response.status, 307, path);
+    const destination = new URL(response.headers.get('location')!);
+    assert.equal(destination.pathname, '/signin');
+    assert.equal(destination.searchParams.get('callbackUrl'), path);
+  }
+
+  assert.equal((await visit('/api/health-summary')).status, 401);
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
@@ -75,6 +76,18 @@ export function SignInCard() {
             >
               {loading ? 'Redirecting to Google…' : 'Continue with Google'}
             </Button>
+            <Stack
+              component="nav"
+              aria-label="Policies"
+              direction="row"
+              sx={{
+                flexWrap: 'wrap', justifyContent: 'center', columnGap: 3,
+                fontSize: 14, '& a': { py: 1, textDecoration: 'underline', textUnderlineOffset: '3px' }
+              }}
+            >
+              <Link href="/privacy">Privacy Policy</Link>
+              <Link href="/terms">Terms of Service</Link>
+            </Stack>
           </Stack>
         </CardContent>
       </Card>

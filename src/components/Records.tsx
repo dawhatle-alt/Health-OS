@@ -235,6 +235,11 @@ export function Settings() {
         'Private account · Manual entries and Oura file imports.'}</p>
       <p>Lab pins last while you navigate. Your targets and theme are stored on this device.</p>
       <Link href="/imports" className="hos-link">Import history <ArrowRight /></Link>
+      <h3>Privacy and terms</h3>
+      <div className="flex flex-wrap gap-x-5">
+        <Link href="/privacy" className="hos-link">Privacy Policy <ArrowRight /></Link>
+        <Link href="/terms" className="hos-link">Terms of Service <ArrowRight /></Link>
+      </div>
     </div>
   </>;
 }
