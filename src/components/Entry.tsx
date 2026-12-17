@@ -65,16 +65,17 @@ export function AddRecord() {
   if (data.source === 'demo') return <p className="hos-pane">Demo mode is read-only. Connect a database to add personal records.</p>;
   return <>
     <Heading label="Manual entry" action={<Link className="hos-link" href="/imports">Import Oura data</Link>}>Add record</Heading>
-    <div className="hos-tags"><Link href="/food">Food</Link>{Object.entries(types).map(([k, title]) =>
+    <div className="hos-tags"><Link href="/blood-pressure?add=1">Blood pressure</Link><Link href="/food">Food</Link>{Object.entries(types).map(([k, title]) =>
       <button key={k} disabled={busy} aria-pressed={type === k} onClick={() => { setMessage(''); setType(k); }}>{title}</button>)}</div>
     {type === 'workout' || type === 'lab' || type === 'document' ? <Capture key={type} type={type} /> :
     <form key={type} className="hos-pane hos-form" onSubmit={save}>
       <label>Date<input name="date" type="date" max={data.today} defaultValue={data.today} required /></label>
-      {type === 'vital' && <div className="hos-lower">
+      {type === 'vital' && <><Link className="hos-link" href="/blood-pressure?add=1">Record blood pressure with time and cuff pulse</Link>
+      <div className="hos-lower">
         {Object.entries({ weightLb: 'Weight (lb)', sleepHours: 'Sleep (hours)', systolicBp: 'Systolic (mmHg)',
           diastolicBp: 'Diastolic (mmHg)', restingHeartRateBpm: 'Resting HR (bpm)', bodyFatPct: 'Body fat (%)',
           waistIn: 'Waist (in)' }).map(([k, label]) => <Field key={k} type="number" label={label} name={k} optional />)}
-      </div>}
+      </div></>}
       {type === 'event' && <>
         <Field name="title" label="Event title" />
         <label>Category<select name="category"><option value="NOTE">Note</option><option value="DOCTOR_VISIT">Doctor visit</option>
@@ -125,6 +126,11 @@ export function Imports() {
   }
   return <>
     <Heading label="Data sources">Import data</Heading>
+    {data.source === 'database' && <section className="hos-pane hos-stack">
+      <h2>Blood pressure monitor</h2>
+      <p>Review a CSV with date, time, systolic and diastolic pressure, and optional pulse and notes.</p>
+      <Link className="hos-action" href="/blood-pressure?import=1">Import blood pressure CSV</Link>
+    </section>}
     {data.source === 'demo' ? <p className="hos-pane">Demo mode is read-only. Connect a database to import your own readings.</p> :
       <form className="hos-pane hos-form" onSubmit={save}>
         <h2>Oura daily summaries</h2>

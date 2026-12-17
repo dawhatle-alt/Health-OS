@@ -1,4 +1,5 @@
 import { measures, measureKeys, type Snapshot } from './health';
+import { clockLabel } from './blood-pressure';
 import { totals } from './journal';
 
 const root = 'Health OS/';
@@ -40,13 +41,15 @@ export function vault(data: Snapshot, includeFiles: boolean) {
     if (row.steps != null) day(row.date).push('- Steps · ' + row.steps);
     if (row.caloriesActive != null) day(row.date).push('- Active energy · ' + row.caloriesActive + ' kcal');
     for (const k of measureKeys) if (row[k] != null)
-      day(row.date).push('- ' + measures[k][0] + ' · ' + row[k] + ' ' + measures[k][1]);
+      day(row.date).push('- ' + measures[k][0] + (k === 'systolicBp' || k === 'diastolicBp' ? ' (daily)' : '') +
+        ' · ' + Number(row[k].toFixed(2)) + ' ' + measures[k][1]);
   }
   for (const v of data.vitals) {
-    const values = [v.weightLb != null && v.weightLb + ' lb', v.systolicBp != null && v.systolicBp + '/' + (v.diastolicBp ?? '—') + ' mmHg',
+    const values = [clockLabel(v.bpTime), v.cuffPulseBpm != null && 'Cuff pulse ' + v.cuffPulseBpm + ' bpm',
+      v.weightLb != null && v.weightLb + ' lb', v.systolicBp != null && v.systolicBp + '/' + (v.diastolicBp ?? '—') + ' mmHg',
       v.bodyFatPct != null && v.bodyFatPct + '% body fat', v.waistIn != null && v.waistIn + ' in waist',
       v.sleepHours != null && v.sleepHours + ' h sleep', v.restingHeartRateBpm != null && v.restingHeartRateBpm + ' bpm'];
-    day(v.measuredAt).push('- Manual · ' + values.filter(Boolean).join(' · ') + notes(v.dailyNotes));
+    day(v.measuredAt).push((v.bpImported ? '- BP monitor · ' : '- Manual · ') + values.filter(Boolean).join(' · ') + notes(v.dailyNotes));
   }
   const trends = new Map<string, string[]>();
   for (const panel of data.panels) {

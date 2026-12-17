@@ -31,7 +31,8 @@ export function contextFor(data: Snapshot, enabled: Source[], days: number) {
         if (!last) return [];
         const now = windowStats(recent, metric, start, end);
         const before = windowStats(data.metrics, metric, offset(start, -days), offset(start, -1));
-        return [measures[metric][0] + ' (' + measures[metric][1] + ') · ' + last.date + ' ' + last[metric] +
+        const label = metric === 'systolicBp' || metric === 'diastolicBp' ? measures[metric][0] + ' daily average' : measures[metric][0];
+        return [label + ' (' + measures[metric][1] + ') · ' + last.date + ' ' + Number(last[metric]!.toFixed(2)) +
           ' · mean ' + now.mean?.toFixed(2) + ' over ' + now.count + ' days' +
           (before.mean != null ? ' · prior ' + days + ' days mean ' + before.mean.toFixed(2) + ' over ' + before.count + ' days' : '')];
       });

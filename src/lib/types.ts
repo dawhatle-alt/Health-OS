@@ -37,6 +37,9 @@ export type LabPanel = {
 export type VitalMeasurement = {
   id: string;
   measuredAt: string;
+  bpTime?: string;
+  cuffPulseBpm?: number;
+  bpImported?: boolean;
   weightLb?: number;
   bodyFatPct?: number;
   systolicBp?: number;

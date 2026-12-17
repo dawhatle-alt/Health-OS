@@ -5,12 +5,13 @@ import { Labs } from '@/components/Labs';
 import { Goals, Insights, Visit, Settings, Records } from '@/components/Records';
 import { AddRecord, Imports } from '@/components/Entry';
 
+import { BloodPressure } from '@/components/BloodPressure';
 import { Food } from '@/components/Food';
 import { Assistant } from '@/components/Assistant';
 import { Vault } from '@/components/Vault';
 
 const pages = {
-  food: Food, ask: Assistant, vault: Vault,
+  'blood-pressure': BloodPressure, food: Food, ask: Assistant, vault: Vault,
   dashboard: DashboardView, trends: Trends, timeline: Timeline, labs: Labs,
   goals: Goals, insights: Insights, visit: Visit, settings: Settings, imports: Imports,
   add: AddRecord, oura: Records, medications: Records, supplements: Records,

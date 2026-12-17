@@ -163,6 +163,9 @@ model VitalMeasurement {
   userId              String
   user                User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   measuredAt          DateTime
+  bpTime              String?
+  cuffPulseBpm        Int?
+  bpOriginalKey       String?
   weightLb            Float?
   bodyFatPct          Float?
   systolicBp          Int?
@@ -177,6 +180,7 @@ model VitalMeasurement {
   updatedAt           DateTime   @updatedAt
 
   @@index([userId, measuredAt])
+  @@unique([userId, bpOriginalKey])
 }
 
 model Medication {

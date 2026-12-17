@@ -66,6 +66,10 @@ function Explore() {
         setDay(date); setEnd(date);
       }
     }} />
+    {(metric === 'systolicBp' || metric === 'diastolicBp') && <div className="hos-between">
+      <p className="hos-note">Each point is the daily average. Days without readings are left blank.</p>
+      <Link className="hos-link" href="/blood-pressure">Compare both pressures and view individual readings <ArrowRight /></Link>
+    </div>}
     <ChartCard key={end} title={label + ' trend'} rows={data.metrics} keys={[metric]} end={end}
       initialDays={params.get('range') === '7' ? 7 : 30} events={new Set(events.map(e => e.eventAt))}
       selected={day} onSelect={setDay} />
