@@ -4,6 +4,7 @@ import { getCurrentUserId } from '@/lib/server/current-user';
 import { prisma } from '@/lib/server/db';
 import { isOuraConfigured } from '@/lib/server/oura-api';
 import { toDay } from '@/lib/server/oura-sync';
+import { hasCompletedOuraHistory } from '@/lib/server/oura-scopes';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export async function GET() {
     lastSyncError: connection?.lastSyncError ?? null,
     backfill: connection
       ? {
-          complete: Boolean(connection.backfillCompletedAt),
+          complete: hasCompletedOuraHistory(connection),
           earliestDay: connection.backfillEarliestDate ? toDay(connection.backfillEarliestDate) : null,
           backfilledThrough: connection.backfillCursor ? toDay(connection.backfillCursor) : null
         }

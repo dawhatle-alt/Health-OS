@@ -65,8 +65,12 @@ export function OuraConnectionCard() {
         const latest = await readStatus();
         setStatus(latest);
         if (result.backfillComplete) {
-          setNotice(importHistory ? 'Oura history imported.' :
-            `Synced ${saved} day${saved === 1 ? '' : 's'} from Oura.`);
+          if (importHistory && !latest.backfill?.earliestDay && saved === 0) {
+            setNotice('Oura returned no readings. Check your Oura account and sync your ring in the Oura app.');
+          } else {
+            setNotice(importHistory ? 'Oura history imported.' :
+              `Synced ${saved} day${saved === 1 ? '' : 's'} from Oura.`);
+          }
           return;
         }
         if (!latest.connected || latest.status !== 'active') return;
