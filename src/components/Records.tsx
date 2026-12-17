@@ -147,7 +147,7 @@ const headings = {
 export function Records() {
   const { data } = useHealth();
   const page = usePathname().slice(1) as keyof typeof headings;
-  const type = ({ oura: '', vitals: 'vital', workouts: 'workout', documents: '',
+  const type = ({ oura: '', vitals: 'vital', workouts: 'workout', documents: 'document',
     medications: 'medication', supplements: 'supplement' })[page];
   const rows = page === 'oura' ? data.metrics.filter(r =>
     r.readinessScore != null || r.sleepScore != null || r.activityScore != null || r.hrvMs != null ||
@@ -155,7 +155,7 @@ export function Records() {
   const sessions = data.workouts;
   const kind = page === 'medications' || page === 'supplements' ? page : null;
   return <>
-    <Heading label="My records" action={data.source === 'database' && page !== 'documents' &&
+    <Heading label="My records" action={data.source === 'database' &&
       <Link className="hos-action" href={type ? '/add?type=' + type : '/imports'}>{type ? 'Add ' + type : 'Import data'}</Link>}>
       {headings[page]}
     </Heading>
@@ -199,6 +199,7 @@ export function Records() {
         <h2>{w.type} · {w.durationMin} min</h2><p className="hos-note">{w.intensity}
           {w.calories != null && ' · ' + w.calories + ' kcal'}{w.recoveryScore != null && ' · Recovery ' + w.recoveryScore}</p>
         <p className="hos-note">{w.notes}</p>
+        {w.photoId && <p><a className="hos-link" href={'/api/documents/' + encodeURIComponent(w.photoId)} target="_blank" rel="noreferrer">View workout photo</a></p>}
         <Link className="hos-link" href={'/trends?day=' + w.workoutAt}>View readiness <ArrowRight /></Link>
       </article>)}</div>
     </>}
@@ -213,11 +214,13 @@ export function Records() {
       </article>)}</div>
     </>}
     {page === 'documents' && <>
-      <p className="hos-note">Document catalog only. File storage and downloads are not connected.</p>
+      <p className="hos-note">Private files · PDF reports and photos are available from your signed-in account.</p>
       {!data.documents.length && <p>No documents recorded.</p>}
       {data.documents.map(d => <article className="hos-pane" key={d.id} id={d.id}>
         <div className="hos-overline">{d.category} · {d.uploadedAt}</div>
         <h2>{d.title}</h2><p>{d.fileName} · {(d.sizeBytes / 1048576).toFixed(2)} MB</p><p>{d.notes}</p>
+        {d.downloadable && <a className="hos-link" href={'/api/documents/' + encodeURIComponent(d.id)} target="_blank" rel="noreferrer">
+          {d.mimeType === 'image/jpeg' ? 'View photo' : 'Download PDF'}</a>}
       </article>)}
     </>}
   </>;
@@ -237,6 +240,8 @@ export function Settings() {
         'Private account · Manual entries, Oura file imports and optional Oura sync.'}</p>
       <p>Lab pins last while you navigate. Your targets and theme are stored on this device.</p>
       <Link href="/imports" className="hos-link">Import history <ArrowRight /></Link>
+      <Link href="/ask" className="hos-link">Ask Health OS · OpenAI settings <ArrowRight /></Link>
+      <Link href="/vault" className="hos-link">Export Obsidian vault <ArrowRight /></Link>
       <h3>Privacy and terms</h3>
       <div className="flex flex-wrap gap-x-5">
         <Link href="/privacy" className="hos-link">Privacy Policy <ArrowRight /></Link>

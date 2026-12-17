@@ -63,6 +63,7 @@ model User {
   imports          DataImport[]
   sourceReferences SourceReference[]
   ouraConnection   OuraConnection?
+  assistant        AssistantConnection?
 }
 
 model HealthMetricDaily {
@@ -230,6 +231,8 @@ model Workout {
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
+  photo         HealthDocument?
+
   @@index([userId, workoutAt])
 }
 
@@ -242,6 +245,9 @@ model HealthDocument {
   fileName    String
   mimeType    String
   storagePath String
+  content     Bytes?
+  workoutId   String?          @unique
+  workout     Workout?         @relation(fields: [workoutId], references: [id], onDelete: SetNull)
   sizeBytes   Int
   uploadedAt  DateTime         @default(now())
   notes       String?
@@ -289,6 +295,8 @@ model NutritionLog {
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   loggedAt   DateTime
   summary    String
+  meal       String?
+  portion    String?
   calories   Int?
   proteinG   Float?
   carbsG     Float?
@@ -373,4 +381,13 @@ model OuraConnection {
   connectedAt           DateTime  @default(now())
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
+}
+
+model AssistantConnection {
+  userId     String   @id
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encryptedKey String?
+  quotaDay   String   @default("")
+  requests   Int      @default(0)
+  updatedAt  DateTime @updatedAt
 }

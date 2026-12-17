@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   return (
     <>
       <h1>Privacy Policy</h1>
-      <time dateTime="2026-12-16">Last updated December 16, 2026</time>
+      <time dateTime="2026-12-17">Last updated December 17, 2026</time>
       <p>
         Health OS is a private dashboard for organizing your health records. You choose what
         to enter or import. You can <a href="#contact">request a copy or deletion</a> of your
@@ -38,6 +38,29 @@ export default function PrivacyPage() {
         When you import a CSV or JSON file, Health OS can store the file name, import history,
         original data rows and measurements derived from them. Remove unrelated columns before
         importing. A file import does not give Health OS ongoing access to your Oura account.
+      </p>
+
+      <h2>Food, attachments and vault exports</h2>
+      <p>
+        Meal entries, photos and PDFs you save are stored in the database for your account.
+        The upload form converts photos to JPEG on your device. Visible faces and text may remain.
+        Check a file before uploading it. Obsidian exports are unencrypted ZIP archives with linked
+        Markdown notes. You choose whether to include attachments. You control downloaded copies
+        and any services you use to sync them.
+      </p>
+      <h2>Optional AI assistance</h2>
+      <p>
+        When you confirm an AI request we send the reviewed question and selected text, or the
+        selected workout photo, to OpenAI. We request that responses not be stored. Health OS
+        does not write conversations to the database. A draft becomes a record only when you
+        save it. OpenAI may retain content for abuse monitoring under its{' '}
+        <a href="https://developers.openai.com/api/docs/guides/your-data">API data controls</a>.
+      </p>
+      <p>
+        API usage can incur charges. Health OS can use a server key or a personal API key
+        encrypted on the server. Remove a saved key on the Ask page. Removing it from Health OS
+        does not revoke it with OpenAI. We store a daily request count to limit usage.
+        Review any AI output against your original records.
       </p>
 
       <h2>Optional Oura connection</h2>

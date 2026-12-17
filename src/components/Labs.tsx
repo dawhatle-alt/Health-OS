@@ -68,7 +68,9 @@ function Explorer({ initial }: { initial: number }) {
 
   return <>
     <Heading label={data.panels.length + ' panels'} action={data.source === 'database' &&
-      <Link className="hos-action" href="/add?type=lab">Add lab result</Link>}>Lab results</Heading>
+      <Link className="hos-action" href="/add?type=lab">Add lab panel</Link>}>Lab results</Heading>
+    <div className="hos-tags"><Link href="/ask">Ask about my labs</Link><Link href="/vault">Health vault</Link>
+      <Link href="/documents">Documents</Link></div>
     {!row ? <p className="hos-pane">No lab results recorded yet.</p> : <div className="hos-labs">
       <section className="hos-pane">
         <h3 className="hos-labtop">Tracked markers</h3>
@@ -91,7 +93,7 @@ function Explorer({ initial }: { initial: number }) {
           const doc = data.documents.find(d => d.id === r.documentId);
           return <div className="hos-labrow" key={i}>
             <b>{formatDate(r.date, true)}</b><span><strong>{r.value}</strong> {r.unit}</span>
-            <small>{[r.provider, r.panel].filter(Boolean).join(' · ')}</small><small>{r.referenceRange}</small>
+            <small>{[r.provider, r.panel].filter(Boolean).join(' · ')}</small><small>{[r.referenceRange, r.status].filter(Boolean).join(' · ')}</small>
             {doc && <Link className="hos-link" href={'/documents#' + doc.id}>{doc.title}</Link>}
           </div>;
         })}

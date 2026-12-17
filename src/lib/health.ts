@@ -22,7 +22,13 @@ export type Panel = Omit<LabPanel, 'results'> & {
   documentId?: string;
   results: { testName: string; value: number; unit: string; referenceRange: string; status: string }[];
 };
+export type Meal = {
+  id: string; date: string; meal: string; summary: string; portion: string; notes: string;
+  calories?: number | null; proteinG?: number | null; carbsG?: number | null; fatG?: number | null;
+};
 export type Snapshot = {
+  meals?: Meal[];
+  ai?: 'server' | 'personal' | 'off';
   source: 'demo' | 'database';
   account: string;
   today: string;
@@ -31,7 +37,7 @@ export type Snapshot = {
   vitals: VitalMeasurement[];
   panels: Panel[];
   workouts: (Omit<Workout, 'calories' | 'recoveryScore' | 'intensity'> & {
-    calories?: number | null; recoveryScore?: number | null; intensity: string;
+    calories?: number | null; recoveryScore?: number | null; intensity: string; photoId?: string;
   })[];
   medications: ProtocolItem[];
   supplements: ProtocolItem[];
@@ -114,6 +120,8 @@ export function timeline(data: Snapshot): HealthEvent[] {
   const add = (id: string, eventAt: string, type: string, title: string, description: string) => {
     result.push({ id: type + '-' + id, eventAt, type, title, description });
   };
+  for (const m of data.meals ?? []) add(m.id, m.date, 'Food', m.meal + ' · ' + m.summary,
+    [m.portion, m.calories != null && m.calories + ' kcal', m.proteinG != null && m.proteinG + ' g protein'].filter(Boolean).join(' · '));
   for (const w of data.workouts) add(w.id, w.workoutAt, 'Workout', w.type, w.durationMin + ' min · ' + w.intensity);
   for (const p of data.panels) add(p.id, p.labDate, 'Lab panel', p.panelName, p.results.length + ' markers · ' + p.provider);
   for (const v of data.vitals) {

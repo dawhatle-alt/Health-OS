@@ -102,7 +102,7 @@ The server encrypts tokens with AES-256-GCM and serializes refreshes with a data
 - Today shows the latest recorded day. A readiness dial appears only with a score for that date. Weekly deltas require a reading exactly seven days earlier.
 - Select a metric to open Trends. Choose a range, pick an end date and drag across the chart or use the arrow keys to inspect a day. Missing days stay blank.
 - The menu searches sections and record titles. Timeline compares separate 30-day windows before and after each event, excluding the event itself. The counts indicate how much data is available.
-- Labs groups results by exact marker and unit. Pins last during navigation. References are taken from the panel. Documents are metadata only.
+- Labs groups results by exact marker and unit. Pins last during navigation. References are taken from the panel. The lab form supports multiple markers, reviewed CSV entry and one optional report per panel.
 - My progress saves user-entered targets in browser storage per account. Remove a target by clearing its field and saving. Visit summary supports local printing and PDF via the print dialog. Typed questions are not persisted.
 - Import data reads CSV or JSON daily summaries. CSV headers include `date`, `readiness_score`, `sleep_score`, `sleep_hours`, `hrv_ms` and `resting_heart_rate`. Use YYYY-MM-DD calendar dates.
 - Manual measurements are merged by calendar date, with the latest nonempty manual value taking precedence for each field. The snapshot loads up to 400 daily rows, 500 vitals, 500 workouts, 500 events, 200 documents and 100 imports. Older events may lack metric history.
@@ -117,7 +117,7 @@ The server encrypts tokens with AES-256-GCM and serializes refreshes with a data
 - `GET /api/oura/status`, `POST /api/oura/sync` and `POST /api/oura/disconnect` manage the signed-in user's connection.
 - `GET /api/cron/oura-sync` runs scheduled sync with `Authorization: Bearer $CRON_SECRET`.
 - `POST /api/oura/import`: validates Oura JSON rows (one object or an array) and upserts them into `OuraDailySummary` and `HealthMetricDaily`, one row per day. Re-importing a day updates it. Each call is logged in `DataImport`.
-- `POST /api/documents/upload`: validates document metadata and returns the private storage target shape.
+- `POST /api/documents/upload`: accepts authenticated multipart records with a file, like the record form.
 
 ## Security Notes
 
@@ -141,3 +141,15 @@ The app ships with realistic demo data in `src/lib/demo-data.ts`:
 - Health documents and import history
 - Timeline events
 - Rule-based insights
+
+## Health journal
+
+Apply `supabase/migrations/20261217_health_journal.sql` once before deploying this release on an existing database. It adds optional nutrition columns, a private attachment payload and workout link, and a server-only assistant settings table. Keep the existing database roles and RLS enabled. No public bucket is needed.
+
+- **Labs** accepts 1–120 numeric markers per panel. Use CSV headers `testName,value,unit,referenceText,status`. The final two columns are optional. Review values and units before saving. A PDF attached to a panel is a reference copy.
+- **Food** records the amount eaten and the nutrients for that portion. Unknown values stay blank. Use Edit to correct a record or Log again to reuse a meal.
+- **Workouts** accepts camera capture or a photo from the library. Browsers must be able to decode the photo. A screenshot works when a device cannot open a HEIC file. JPEG and PDF payloads are limited to 3 MB per record. The photo and workout commit together. An original camera photo is resized and re-encoded before upload.
+- **Ask** uses the OpenAI Responses API with gpt-4.1-mini and storage disabled. Save a dedicated personal key in the signed-in app (requires the existing persistent TOKEN_ENCRYPTION_KEY), or set OPENAI_API_KEY on the server. Personal keys take precedence. API access is optional. Each question or photo requires review before transmission. Each account is limited to 60 attempts per UTC day. AI has no tools or database write access. Always verify drafts before saving.
+- **Vault** streams a ZIP containing linked Markdown notes for the full account history, with attachments by choice. Extract the archive and open the parent of the Health OS folder as a vault. Keep handwritten notes in a separate Personal folder. This is a one-way snapshot. Downloaded files are private and unencrypted.
+
+Run `npm test` for the original tests and journal tests. Test with two accounts when available, checking document isolation, upload errors, encrypted settings, preview cancellation, and ZIP extraction. Avoid real health records in fixtures or CI.
