@@ -66,7 +66,7 @@ export function Food() {
     </section>)}</div>
     <div className="journal-columns">
       <section className="hos-pane hos-stack">
-        <div className="hos-between"><h2>{formatDate(day, true)}</h2><span>{meals.length} entries</span></div>
+        <div className="hos-between"><h2>{formatDate(day, true)}</h2><span>{meals.length} {meals.length === 1 ? 'entry' : 'entries'}</span></div>
         {!meals.length && <p className="hos-note">No meals logged for this day. Enter amounts for the portion you ate.</p>}
         {meals.map(m => <article key={m.id} className="journal-row">
           <div className="hos-between"><h3>{m.meal} · {m.summary}</h3>{writable &&
@@ -81,7 +81,7 @@ export function Food() {
             onClick={() => { setDraft({ ...m, id: undefined, notes: '' }); setMessage(''); }}>{m.summary}</button>)}</div>
         </>}
       </section>
-      {draft ? <form className="hos-pane hos-form" onSubmit={save}>
+      {draft ? <form className="hos-pane hos-form" method="post" onSubmit={save}>
         <h2>{draft.id ? 'Edit entry' : 'Log food'} · {formatDate(day)}</h2>
         <label>Meal<select name="meal" defaultValue={draft.meal}>
           {['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Meal'].map(m => <option key={m}>{m}</option>)}</select></label>

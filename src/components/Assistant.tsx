@@ -42,7 +42,7 @@ function Connection() {
   return <details className="hos-pane journal-details" open={data.ai === 'off'}>
     <summary><KeyRound /> {data.ai === 'personal' ? 'Personal OpenAI key saved' :
       data.ai === 'server' ? 'Server OpenAI key configured' : 'Set up OpenAI'}</summary>
-    <form className="hos-form" onSubmit={save}>
+    <form className="hos-form" method="post" onSubmit={save}>
       <p>Use a dedicated <a className="hos-link" target="_blank" rel="noreferrer" href="https://platform.openai.com/api-keys">OpenAI API key</a>.
         API usage is billed separately. Health OS encrypts your key on the server. Keep it out of your questions and notes.</p>
       <label>Personal API key<input type="password" autoComplete="off" name="key" required maxLength={503}

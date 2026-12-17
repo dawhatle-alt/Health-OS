@@ -169,7 +169,7 @@ export function Capture({ type }: { type: Kind }) {
     finally { setBusy(''); }
   }
   if (saved) return <Link className="hos-link" href={destinations[type]}>Saved · View records</Link>;
-  return <form className="hos-pane hos-form" onSubmit={save}>
+  return <form className="hos-pane hos-form" method="post" onSubmit={save}>
     <fieldset className="journal-capture" disabled={!!busy}>
       {type !== 'document' && <label>Date<input type="date" name="date" defaultValue={data.today} max={data.today} required /></label>}
       {type === 'document' && <>
@@ -199,6 +199,7 @@ export function Capture({ type }: { type: Kind }) {
             <button className="hos-link" type="button" disabled={!consent} onClick={transcribe}>Read photo with OpenAI</button>
           </> : <Link className="hos-link" href="/ask" target="_blank">Set up optional photo reading</Link>)}
         </>}
+        {isWorkout && (busy || message) && <p className="journal-message" role="status">{busy || message}</p>}
       </div>
       {isWorkout && <>
         <label>Workout type<input name="name" placeholder="Strength training" value={workout.name} required maxLength={160}
@@ -212,7 +213,7 @@ export function Capture({ type }: { type: Kind }) {
       </>}
       {type === 'lab' && <PanelFields rows={rows} update={setRows} />}
       <label>Notes (optional)<textarea name="notes" rows={4} maxLength={2000} value={notes} onChange={e => setNotes(e.target.value)} /></label>
-      <button className="hos-action">{type === 'lab' ? 'Save panel · ' + rows.length + ' results' : 'Save ' + type}</button>
+      <button className="hos-action">{type === 'lab' ? 'Save panel · ' + rows.length + (rows.length === 1 ? ' result' : ' results') : 'Save ' + type}</button>
     </fieldset>
     <p role="status" className="journal-message">{busy || message}</p>
   </form>;

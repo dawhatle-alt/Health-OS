@@ -37,6 +37,8 @@ export function vault(data: Snapshot, includeFiles: boolean) {
     return item;
   }
   for (const row of data.metrics) {
+    if (row.steps != null) day(row.date).push('- Steps · ' + row.steps);
+    if (row.caloriesActive != null) day(row.date).push('- Active energy · ' + row.caloriesActive + ' kcal');
     for (const k of measureKeys) if (row[k] != null)
       day(row.date).push('- ' + measures[k][0] + ' · ' + row[k] + ' ' + measures[k][1]);
   }

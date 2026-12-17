@@ -24,7 +24,7 @@ export async function getDashboardData(fullHistory = false): Promise<Snapshot> {
       prisma.healthMetricDaily.findMany({
         where, orderBy: { date: 'desc' }, take: fullHistory ? undefined : 400,
         select: {
-          temperatureDeviation: true, respiratoryRate: true, stressScore: true,
+          temperatureDeviation: true, respiratoryRate: true, stressScore: true, steps: true, caloriesActive: true,
           date: true, sleepScore: true, readinessScore: true, activityScore: true, hrvMs: true,
           restingHeartRateBpm: true, weightLb: true, systolicBp: true, diastolicBp: true, sleepHours: true }
       }),

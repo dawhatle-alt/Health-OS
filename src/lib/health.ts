@@ -17,7 +17,7 @@ export const measures = {
 
 export type Measure = keyof typeof measures;
 export const measureKeys = Object.keys(measures) as Measure[];
-export type Reading = { date: string } & Partial<Record<Measure, number | null>>;
+export type Reading = { date: string; steps?: number | null; caloriesActive?: number | null } & Partial<Record<Measure, number | null>>;
 export type Panel = Omit<LabPanel, 'results'> & {
   documentId?: string;
   results: { testName: string; value: number; unit: string; referenceRange: string; status: string }[];

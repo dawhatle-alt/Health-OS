@@ -61,7 +61,12 @@ export function Labs() {
 function Explorer({ initial }: { initial: number }) {
   const { data, pins, togglePin } = useHealth();
   const [index, setIndex] = useState(initial);
+  const [filter, setFilter] = useState('');
+  const [onlyFlagged, setOnlyFlagged] = useState(false);
   const groups = [...markers(data.panels).values()];
+  const visible = groups.map((group, index) => ({ latest: group[group.length - 1], index }))
+    .filter(({ latest }) => (latest.testName + ' ' + latest.unit).toLowerCase().includes(filter.trim().toLowerCase()) &&
+      (!onlyFlagged || ['high', 'low', 'watch', 'flagged'].includes(latest.status.toLowerCase())));
   const series = groups[index] ?? groups[0];
   const row = series?.at(-1);
   const pinned = row && pins.includes(row.id);
@@ -73,15 +78,23 @@ function Explorer({ initial }: { initial: number }) {
       <Link href="/documents">Documents</Link></div>
     {!row ? <p className="hos-pane">No lab results recorded yet.</p> : <div className="hos-labs">
       <section className="hos-pane">
-        <h3 className="hos-labtop">Tracked markers</h3>
-        <div className="hos-laboptions">{groups.map((group, i) => {
-          const last = group[group.length - 1];
-          return <button key={last.id} className="hos-marker" aria-pressed={row.id === last.id} onClick={() => setIndex(i)}>
-            <span>{last.testName} {pins.includes(last.id) && <Pin size={14} />}</span><span>{last.value} {last.unit}</span>
+        <div className="hos-between"><h3>Tracked markers · {visible.length}</h3>
+          <button className="hos-link" aria-pressed={onlyFlagged} onClick={() => setOnlyFlagged(!onlyFlagged)}>
+            {onlyFlagged ? 'Show all' : 'Latest flagged'}</button></div>
+        <input className="journal-search" type="search" aria-label="Search lab markers" value={filter}
+          onChange={e => setFilter(e.target.value)} placeholder="Search markers or units" />
+        {!visible.length && <p className="hos-note">No matching markers. Try a different name or filter.</p>}
+        <div className="hos-laboptions">{visible.map(({ latest: last, index: i }) => {
+          return <button key={last.id} className="hos-marker" aria-pressed={row.id === last.id} onClick={() => {
+            setIndex(i);
+            if (window.matchMedia('(max-width: 689px)').matches) document.getElementById('lab-detail')?.scrollIntoView();
+          }}>
+            <span>{last.testName} {['high', 'low', 'watch', 'flagged'].includes(last.status.toLowerCase()) &&
+              <small className="journal-flag">{last.status}</small>} {pins.includes(last.id) && <Pin size={14} />}</span><span>{last.value} {last.unit}</span>
           </button>;
         })}</div>
       </section>
-      <article className="hos-pane">
+      <article className="hos-pane" id="lab-detail">
         <div className="hos-between"><h2>{row.testName} · {row.value} {row.unit}</h2>
           <button className="hos-link" aria-pressed={pinned} onClick={() => togglePin(row.id)}>
             {pinned ? <PinOff /> : <Pin />}{pinned ? 'Unpin' : 'Pin to Today'}

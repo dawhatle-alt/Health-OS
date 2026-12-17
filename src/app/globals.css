@@ -1166,3 +1166,12 @@ a {
   .health .journal-result { padding: 12px; }
   .health nav a { padding-inline: 4px; font-size: 12.5px; }
 }
+
+.health .journal-search { margin: 14px 0; }
+.health .hos-laboptions { max-height: min(58vh, 640px); overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
+.health .journal-flag { font-size: 12px; color: var(--hot); font-weight: 700; }
+.health #lab-detail { align-self: start; scroll-margin-top: 15px; }
+@container healthos (max-width: 689px) {
+  .health .hos-laboptions { max-height: 190px; }
+  .health .journal-columns:has(form) > form { grid-row: 1; }
+}
