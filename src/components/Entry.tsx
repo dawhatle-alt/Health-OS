@@ -4,10 +4,11 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Papa from 'papaparse';
+import { Capture } from './Capture';
 import { Heading, useHealth } from './AppFrame';
 
 const types = {
-  vital: 'Vital', workout: 'Workout', event: 'Timeline event', lab: 'Lab result',
+  vital: 'Vital', workout: 'Workout', event: 'Timeline event', lab: 'Lab panel', document: 'Document',
   medication: 'Medication', supplement: 'Supplement'
 };
 
@@ -64,8 +65,9 @@ export function AddRecord() {
   if (data.source === 'demo') return <p className="hos-pane">Demo mode is read-only. Connect a database to add personal records.</p>;
   return <>
     <Heading label="Manual entry" action={<Link className="hos-link" href="/imports">Import Oura data</Link>}>Add record</Heading>
-    <div className="hos-tags">{Object.entries(types).map(([k, title]) =>
+    <div className="hos-tags"><Link href="/food">Food</Link>{Object.entries(types).map(([k, title]) =>
       <button key={k} disabled={busy} aria-pressed={type === k} onClick={() => { setMessage(''); setType(k); }}>{title}</button>)}</div>
+    {type === 'workout' || type === 'lab' || type === 'document' ? <Capture key={type} type={type} /> :
     <form key={type} className="hos-pane hos-form" onSubmit={save}>
       <label>Date<input name="date" type="date" max={data.today} defaultValue={data.today} required /></label>
       {type === 'vital' && <div className="hos-lower">
@@ -78,19 +80,6 @@ export function AddRecord() {
         <label>Category<select name="category"><option value="NOTE">Note</option><option value="DOCTOR_VISIT">Doctor visit</option>
           <option value="SYMPTOM">Symptom</option></select></label>
       </>}
-      {type === 'workout' && <>
-        <Field name="name" label="Workout type" /><Field name="durationMin" label="Minutes" type="number" />
-        <label>Intensity<select name="intensity"><option>Low</option><option>Moderate</option><option>High</option></select></label>
-        <Field name="calories" label="Calories" type="number" optional />
-      </>}
-      {type === 'lab' && <>
-        <p className="hos-note">Each save creates a new panel with one result. Use the exact marker name and unit for comparisons.</p>
-        <Field name="panelName" label="Panel name" /><Field name="provider" label="Provider" optional />
-        <Field name="testName" label="Marker" /><Field name="value" label="Result" type="number" />
-        <Field name="unit" label="Unit" /><Field name="referenceText" label="Lab reference range" optional />
-        <label>Reported flag<select name="status"><option value="">None supplied</option>
-          <option>high</option><option>low</option><option>in range</option><option>watch</option></select></label>
-      </>}
       {(type === 'medication' || type === 'supplement') && <>
         <Field name="name" label="Name" /><Field name="dosage" label="Dose" /><Field name="frequency" label="Frequency" />
         <Field name="purpose" label="Purpose" optional /><Field name="end" type="date" label="End date" optional />
@@ -99,7 +88,7 @@ export function AddRecord() {
       <button className="hos-action" disabled={busy}>{busy ? 'Saving…' : 'Save record'}</button>
       <p role="status">{message}</p>
       <Link className="hos-link" href="/timeline">View timeline</Link>
-    </form>
+    </form>}
   </>;
 }
 

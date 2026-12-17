@@ -1111,3 +1111,67 @@ a {
   .health .hos-hero canvas { opacity: .55; }
   .health .hos-instrument { background: radial-gradient(circle,#10373b 15%,#10383b 56%,#13484c85 65%,transparent 71%); }
 }
+
+/* Daily journal, private uploads and assistant */
+.health .journal-columns, .health .journal-fields, .health .journal-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.health .journal-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
+.health .journal-totals strong { font-size: clamp(23px, 3cqw, 32px); letter-spacing: -.035em; }
+.health .journal-totals small { color: var(--soft); font-size: 14px; }
+.health .journal-row { border-top: 1px solid var(--line); padding: 14px 0 0; overflow-wrap: anywhere; }
+.health .journal-week, .health .journal-example {
+  display: flex; justify-content: space-between; width: 100%; gap: 10px; text-align: left;
+  padding: 12px 0; line-height: 1.5; border-bottom: 1px solid var(--line);
+}
+.health .journal-week { display: grid; grid-template-columns: 1fr 1fr 1.35fr; font-size: 14px; }
+.health .journal-week:hover, .health .journal-example:hover { color: var(--tone); }
+.health .journal-copy { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.health .journal-review { padding: 14px; max-height: 42vh; overflow: auto; background: var(--base); font-size: 14px; line-height: 1.65; }
+.health .journal-details summary { font-weight: 650; color: var(--tone); cursor: pointer; }
+.health .journal-details summary svg { vertical-align: middle; margin-right: 5px; }
+.health .journal-details[open] summary { margin-bottom: 16px; }
+.health .journal-details code { display: block; overflow-wrap: anywhere; margin: 8px 0; }
+.health .journal-message:not(:empty) { color: var(--tone); font-weight: 600; }
+.health .journal-capture { display: grid; gap: 18px; border: 0; min-width: 0; margin: 0; padding: 0; }
+.health .journal-result { display: grid; gap: 14px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+.health .journal-choose { display: flex; flex-wrap: wrap; gap: 10px; }
+.health .journal-choose label {
+  display: flex; align-items: center; position: relative; overflow: hidden; color: var(--tone);
+  border-radius: 24px; padding: 12px 16px; background: var(--low); cursor: pointer;
+}
+.health .journal-choose label:focus-within { outline: 2px solid var(--tone); outline-offset: 2px; }
+.health .journal-choose input[type=file] { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.health .journal-preview { width: 100%; max-height: 420px; object-fit: contain; border-radius: 10px; background: var(--base); }
+.health label.journal-consent { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.health .journal-consent input[type=checkbox] { width: 20px; height: 20px; flex: none; padding: 0; accent-color: var(--tone); }
+.health button:disabled { opacity: .55; cursor: default; }
+.health .hos-form .hos-row { flex-wrap: wrap; }
+.health .hos-form label { min-width: 0; }
+@container healthos (max-width: 950px) {
+  .health nav a { padding-inline: 9px; }
+  .health .journal-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@container healthos (max-width: 760px) {
+  .health .hos-header { flex-wrap: wrap; gap: 9px; }
+  .health nav { order: 3; width: 100%; overflow-x: auto; }
+  .health nav a { padding-inline: 6px; flex: 1 0 auto; white-space: nowrap; }
+  .health .journal-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+@container healthos (max-width: 440px) {
+  .health .journal-fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .health .journal-result { padding: 12px; }
+  .health nav a { padding-inline: 4px; font-size: 12.5px; }
+}
+
+.health .journal-search { margin: 14px 0; }
+.health .hos-laboptions { max-height: min(58vh, 640px); overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
+.health .journal-flag { font-size: 12px; color: var(--hot); font-weight: 700; }
+.health #lab-detail { align-self: start; scroll-margin-top: 15px; }
+@container healthos (max-width: 689px) {
+  .health .hos-laboptions { max-height: 190px; }
+  .health .journal-columns:has(form) > form { grid-row: 1; }
+}

@@ -75,6 +75,7 @@ export type HealthDocument = {
   title: string;
   category: string;
   fileName: string;
+  downloadable?: boolean;
   mimeType: string;
   sizeBytes: number;
   uploadedAt: string;

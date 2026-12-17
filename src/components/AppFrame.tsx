@@ -9,12 +9,12 @@ import { useColorMode } from '@/app/providers';
 import { markers, timeline, type Snapshot } from '@/lib/health';
 import type { HealthEvent } from '@/lib/types';
 
-const primary = { dashboard: 'Today', trends: 'Trends', labs: 'Labs', timeline: 'Timeline' };
+const primary = { dashboard: 'Today', trends: 'Trends', labs: 'Labs', food: 'Food', timeline: 'Timeline', ask: 'Ask' };
 const groups = {
   Overview: { ...primary, insights: 'What changed', goals: 'My progress', visit: 'Visit summary' },
   Records: { oura: 'Oura', vitals: 'Vitals', workouts: 'Workouts', medications: 'Medications',
     supplements: 'Supplements', documents: 'Documents' },
-  Manage: { add: 'Add record', imports: 'Import data', settings: 'Settings' }
+  Manage: { vault: 'Health vault · Obsidian', add: 'Add record', imports: 'Import data', settings: 'Settings' }
 };
 
 type HealthContext = {
@@ -47,6 +47,7 @@ function Navigation({ close }: { close: () => void }) {
     ...events.map(evt => ({
       text: evt.title + ' · ' + evt.eventAt, href: '/timeline?event=' + encodeURIComponent(evt.id)
     })),
+    ...(data.meals ?? []).map(m => ({ text: 'Food · ' + m.summary + ' · ' + m.date, href: '/food?day=' + m.date })),
     ...data.documents.map(doc => ({ text: doc.fileName, href: '/documents' })),
     ...data.vitals.map(v => ({ text: 'Vitals · ' + v.measuredAt + ' ' + (v.dailyNotes ?? ''), href: '/vitals' }))
   ].filter(r => matches(r.text)).slice(0, 12) : [];
