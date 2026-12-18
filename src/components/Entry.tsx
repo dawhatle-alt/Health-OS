@@ -127,6 +127,11 @@ export function Imports() {
   return <>
     <Heading label="Data sources">Import data</Heading>
     {data.source === 'database' && <section className="hos-pane hos-stack">
+      <h2>Smart scale</h2>
+      <p>Review weight and body composition from a scale export. Repeat uploads skip identical readings.</p>
+      <Link className="hos-action" href="/scale?import=1">Import scale CSV</Link>
+    </section>}
+    {data.source === 'database' && <section className="hos-pane hos-stack">
       <h2>Blood pressure monitor</h2>
       <p>Review a CSV with date, time, systolic and diastolic pressure, and optional pulse and notes.</p>
       <Link className="hos-action" href="/blood-pressure?import=1">Import blood pressure CSV</Link>

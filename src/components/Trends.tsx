@@ -65,6 +65,10 @@ function Explore() {
         setDay(date); setEnd(date);
       }
     }} />
+    {metric === 'weightLb' && data.source === 'database' && <div className="hos-between">
+      <p className="hos-note">Latest scale weight per day. A manual vital takes priority on the same date.</p>
+      <Link className="hos-link" href="/scale">Scale history and body composition <ArrowRight /></Link>
+    </div>}
     {(metric === 'systolicBp' || metric === 'diastolicBp') && <div className="hos-between">
       <p className="hos-note">Each point is the daily average. Days without readings are left blank.</p>
       <Link className="hos-link" href="/blood-pressure">Compare both pressures and view individual readings <ArrowRight /></Link>

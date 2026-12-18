@@ -60,6 +60,7 @@ model User {
   symptoms         SymptomLog[]
   nutritionLogs    NutritionLog[]
   nutritionGoals   NutritionGoal[]
+  scaleReadings    ScaleReading[]
   insights         Insight[]
   imports          DataImport[]
   sourceReferences SourceReference[]
@@ -423,4 +424,31 @@ model NutritionGoal {
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, effectiveFrom])
+}
+
+// Local wall time at minute precision. Fingerprint covers all measurements including blanks.
+model ScaleReading {
+  userId         String
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taken          String
+  source         String
+  fingerprint    String
+  completeness   Int
+  weightLb             Float
+  bmi                  Float?
+  bodyFatPct           Float?
+  fatFreeLb            Float?
+  subcutaneousFatPct   Float?
+  visceralFat          Float?
+  waterPct             Float?
+  skeletalMusclePct    Float?
+  muscleLb             Float?
+  boneLb               Float?
+  proteinPct           Float?
+  bmrKcal              Float?
+  metabolicAge         Float?
+  pulseBpm             Float?
+
+  @@id([userId, fingerprint])
+  @@index([userId, taken])
 }

@@ -1,0 +1,32 @@
+.health .sc-cards, .health .sc-details, .health .sc-fields {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin: 0;
+}
+.health .sc-cards button {
+  flex-direction: column; align-items: flex-start; padding: 16px; background: var(--base);
+  color: var(--soft); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--well);
+}
+.health .sc-cards button[aria-pressed=true] { border-color: var(--tone); color: var(--tone) }
+.health .sc-cards strong { font-size: clamp(21px, 2.5cqw, 32px); color: var(--ink); letter-spacing: -.04em; overflow-wrap: anywhere }
+.health .sc-select, .health .sc-explore { display: flex; gap: 12px; align-items: center; color: var(--soft); min-width: 0 }
+.health .sc-explore { font-size: 13px; white-space: nowrap }
+.health .sc-explore input { flex: 1; min-width: 0; accent-color: var(--tone); height: 32px }
+.health .sc-plot { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 12px; color: var(--soft) }
+.health .sc-plot > div { display: flex; flex-direction: column; justify-content: space-between; font-size: 13px }
+.health .sc-plot svg { width: 100%; height: clamp(160px,19cqw,240px); overflow: visible; touch-action: pan-y }
+.health .sc-details { margin-block: 14px; font-size: 14px }
+.health .sc-details dt { color: var(--soft); font-size: 13px }
+.health .sc-details dd { margin: 4px 0 0; font-weight: 600 }
+.health .sc-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.health .sc-history details { border-top: 1px solid var(--line); padding-top: 12px }
+.health .sc-history summary, .health .sc-upload { cursor: pointer; line-height: 1.6 }
+.health .sc-upload { position: relative; overflow: hidden; width: fit-content }
+.health .sc-upload input { position: absolute; inset: 0; opacity: 0; height: 100%; cursor: pointer }
+.health .sc-upload:focus-within { outline: 3px solid var(--tone); outline-offset: 3px }
+@container healthos (max-width:670px) {
+  .health .sc-cards, .health .sc-details { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .health .sc-cards button { padding: 12px; font-size: 13px }
+  .health .sc-history summary { font-size: 14px }
+}
+@container healthos (max-width:440px) {
+  .health .sc-fields { grid-template-columns: minmax(0,1fr) }
+}
