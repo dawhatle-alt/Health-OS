@@ -1,5 +1,6 @@
 import { measures, measureKeys, type Snapshot } from './health';
 import { clockLabel } from './blood-pressure';
+import type { GeneticReport } from './genetics';
 import { totals } from './journal';
 
 const root = 'Health OS/';
@@ -12,7 +13,8 @@ const home = link('Start here', 'Health OS');
 const notes = (value?: string) => value ? '\n\n' + value.split(/\r?\n/).map(s => '> ' + inline(s)).join('\n') : '';
 export const filePath = (id: string, mime: string) => 'Attachments/' + safeId(id) + (mime === 'image/jpeg' ? '.jpg' : '.pdf');
 
-export function vault(data: Snapshot, includeFiles: boolean) {
+export const geneticPath = (id: string) => 'Genetics/Source reports/' + safeId(id) + '.pdf';
+export function vault(data: Snapshot, includeFiles: boolean, genetic: GeneticReport[] = [], includeGeneticFiles = false) {
   const files: { path: string; body: string }[] = [];
   const days = new Map<string, string[]>();
   const sections = new Map<string, string[]>();
@@ -79,10 +81,48 @@ export function vault(data: Snapshot, includeFiles: boolean) {
   for (const e of data.events) record('Notes', e.id, e.eventAt, e.title, inline(e.type) + notes(e.description));
   for (const d of data.documents) record('Documents', d.id, d.uploadedAt, d.title,
     inline(d.category + ' · ' + d.fileName) + notes(d.notes) + attachment(d.id));
+  if (genetic.length) {
+    const overview = ['These are reported findings with limited test coverage. Review status is user-entered.'];
+    const overviewLink = link('Genetics/Overview', 'Genetics');
+    for (const report of genetic) {
+      const id = safeId(report.id);
+      const sourcePath = 'Genetics/Source reports/' + id;
+      const sourceLink = link(sourcePath, report.source);
+      const stamp = report.dateKind + ' ' + report.date;
+      overview.push('## ' + inline(stamp), sourceLink);
+      day(report.date).push('- Genetics · ' + sourceLink + ' · ' + inline(report.dateKind));
+      const findings: string[] = [];
+      report.findings.forEach((f, i) => {
+        const key = id + '-' + (i + 1);
+        const path = 'Genetics/' + f.group + '/' + key;
+        const item = link(path, f.name);
+        const review = f.review;
+        const rows = [overviewLink + ' · ' + sourceLink + ' · Page ' + f.page,
+          '**Reported result**  ' + inline(f.result),
+          'Review status · ' + inline(review?.status ?? 'Unreviewed')];
+        if (trends.size) rows.push(link('Lab history', 'Compare lab history'));
+        if (review) {
+          const reviewPath = 'Genetics/Clinical review/' + key;
+          rows.push(link(reviewPath, 'Clinical review'));
+          write(reviewPath, 'genetic-review', f.name, item + ' · ' + sourceLink + '\n\n' +
+            inline(review.status) + notes(review.note), review.date);
+          day(review.date).push('- Clinical review · ' + link(reviewPath, f.name));
+        }
+        write(path, 'genetic-finding', f.name, rows.join('\n\n'), report.date);
+        findings.push('- ' + inline(f.group) + ' · ' + item);
+      });
+      write(sourcePath, 'genetic-source', report.source, [overviewLink, inline(stamp),
+        includeGeneticFiles && report.hasPdf ? link(geneticPath(id), 'Original PDF') : 'No PDF included.',
+        findings.join('\n')].join('\n\n'), report.date);
+      overview.push(findings.join('\n'));
+    }
+    write('Genetics/Overview', 'genetics', 'Genetics', overview.join('\n\n'));
+  }
   const dates = [...days.keys()].sort().reverse();
   for (const date of dates) write('Daily/' + date, 'daily', date, day(date).join('\n'), date);
   write('Calendar', 'calendar', 'Calendar', dates.map(date => '- ' + dayLink(date)).join('\n') || 'No entries yet.');
   const index = [link('Calendar', 'Calendar'), ...(trends.size ? [link('Lab history', 'Lab history')] : [])];
+  if (genetic.length) index.push(link('Genetics/Overview', 'Genetics'));
   for (const [section, entries] of sections) {
     write(section + '/Index', 'section', section, entries.sort().reverse().join('\n'));
     index.push(link(section + '/Index', section));
@@ -91,6 +131,6 @@ export function vault(data: Snapshot, includeFiles: boolean) {
     index.map(item => '- ' + item).join('\n') + '\n\n## Add your own notes\n\nCreate a sibling folder named Personal. ' +
     'Use [[Health OS/Calendar|Calendar]] to find a date and link it from your note. Changes stay in Obsidian. ' +
     'Back up your vault before replacing the generated Health OS folder.\n\n' +
-    (includeFiles ? 'Includes available private attachments.' : 'Attachments omitted. Document details are included.'));
+    (includeFiles ? 'Includes available general attachments.' : 'General attachments omitted. Document details are included.'));
   return files;
 }

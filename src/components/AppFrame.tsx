@@ -12,7 +12,7 @@ import type { HealthEvent } from '@/lib/types';
 const primary = { dashboard: 'Today', trends: 'Trends', 'blood-pressure': 'Blood pressure', labs: 'Labs', food: 'Food', timeline: 'Timeline' };
 const groups = {
   Overview: { ...primary, ask: 'Ask', insights: 'What changed', goals: 'My progress', visit: 'Visit summary' },
-  Records: { oura: 'Oura', vitals: 'Vitals', workouts: 'Workouts', medications: 'Medications',
+  Records: { oura: 'Oura', genetics: 'Genetics', vitals: 'Vitals', workouts: 'Workouts', medications: 'Medications',
     supplements: 'Supplements', documents: 'Documents' },
   Manage: { vault: 'Health vault · Obsidian', add: 'Add record', imports: 'Import data', settings: 'Settings' }
 };

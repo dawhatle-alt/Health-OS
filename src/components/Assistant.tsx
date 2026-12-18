@@ -5,6 +5,8 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, KeyRound, Send } from 'lucide-react';
 import { contextFor, sources, sourceKeys, type Source } from '@/lib/journal';
+import { GeneticPicker } from './GeneticPicker';
+import { geneticText, type SelectedFinding } from '@/lib/genetics';
 import { Heading, useHealth } from './AppFrame';
 
 const examples = [
@@ -63,8 +65,11 @@ export function Assistant() {
   const [days, setDays] = useState(30);
   const [selected, setSelected] = useState<Source[]>([]);
   const [question, setQuestion] = useState('');
+  const [genetic, setGenetic] = useState<SelectedFinding[]>([]);
+  const [consent, setConsent] = useState(false);
+  const genetics = geneticText(genetic);
   const [review, setReview] = useState(false);
-  const [answer, setAnswer] = useState<{ question: string; text: string; sources: Source[] }>();
+  const [answer, setAnswer] = useState<{ question: string; text: string; sources: Source[]; genetic: boolean }>();
   const [followUp, setFollowUp] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -75,15 +80,18 @@ export function Assistant() {
     setSelected(selected.includes(k) ? selected.filter(item => item !== k) : [...selected, k]);
   }
   async function send() {
-    if (!review || !ready || !question.trim() || busy) return;
+    if (!review || !ready || !question.trim() || busy || (genetics && !consent)) return;
     setBusy(true);
     setError('');
     try {
-      const response = await fetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question, records, reviewed: true }) });
+      const response = await fetch('/api/assistant', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Health-Account': data.account },
+        body: JSON.stringify({ question, records, reviewed: true,
+          ...(genetics && consent ? { genetic: { text: genetics, consent: true } } : {}) }) });
       const result = await response.json();
       if (!response.ok) return setError(result.error ?? 'Could not get an answer.');
-      setAnswer({ text: result.answer, sources: selected, question });
+      setAnswer({ text: result.answer, sources: selected, question, genetic: !!genetics });
+      setGenetic([]); setConsent(false);
       setQuestion('');
       setReview(false);
       setFollowUp(false);
@@ -100,14 +108,20 @@ export function Assistant() {
           {review ? <>
             <p className="journal-copy">{question}</p>
             <h3>Records to send</h3>
-            <pre className="journal-copy journal-review">{records || 'Question only. No records selected.'}</pre>
+            <pre className="journal-copy journal-review">{records || (genetics ? 'Genetics only' : 'Question only. No records selected.')}</pre>
+            {genetics && <>
+              <h3>Genetic findings for this question</h3>
+              <pre className="journal-copy journal-review">{genetics}</pre>
+              <label className="journal-consent"><input type="checkbox" checked={consent} disabled={busy}
+                onChange={e => setConsent(e.target.checked)} />Share these genetic findings with OpenAI for this question.</label>
+            </>}
             <p>The question and text above will go to OpenAI. API charges may apply.
               Health OS does not save this conversation. <Link href="/privacy" className="hos-link">Privacy details</Link></p>
-            {records.length > 40000 && <p>Select fewer records to fit this request.</p>}
+            {records.length + genetics.length > 40000 && <p>Select fewer records to fit this request.</p>}
             <div className="hos-row">
-              <button className="hos-action" disabled={!ready || busy || records.length > 40000} onClick={send}>
+              <button className="hos-action" disabled={!ready || busy || (!!genetics && !consent) || records.length + genetics.length > 40000} onClick={send}>
                 <Send />{busy ? 'Asking…' : 'Send to OpenAI'}</button>
-              <button className="hos-link" disabled={busy} onClick={() => { setReview(false); setError(''); }}>Edit</button>
+              <button className="hos-link" disabled={busy} onClick={() => { setReview(false); setConsent(false); setError(''); }}>Edit</button>
             </div>
           </> : <>
             <label>Your question<textarea rows={4} maxLength={1200} value={question} onChange={e => setQuestion(e.target.value)}
@@ -115,11 +129,12 @@ export function Assistant() {
             <h3>Choose records to include</h3>
             <div className="hos-tags">{sourceKeys.map(k => <button key={k} aria-pressed={selected.includes(k)}
               onClick={() => choose(k)}>{selected.includes(k) && <Check />}{sources[k]}</button>)}</div>
+            <GeneticPicker selected={genetic} change={setGenetic} />
             <label>Recent activity and measurements<select value={days} onChange={e => setDays(Number(e.target.value))}>
               {[7, 30, 90].map(n => <option key={n} value={n}>Last {n} days</option>)}</select></label>
             <p className="hos-note">Includes available summaries, selected logs and up to three latest lab panels regardless of date.
               No files or record notes are included. Review the exact text before sending.</p>
-            {answer && <button className="hos-link" aria-pressed={followUp} onClick={() => setFollowUp(!followUp)}>
+            {answer && !answer.genetic && <button className="hos-link" aria-pressed={followUp} onClick={() => setFollowUp(!followUp)}>
               {followUp ? '✓ Including previous exchange' : 'Include previous exchange'}</button>}
             <button className="hos-action" disabled={!question.trim()} onClick={() => setReview(true)}>Review request <ArrowRight /></button>
           </>}
@@ -131,11 +146,11 @@ export function Assistant() {
             <div className="hos-between"><h2>Answer</h2>
               <button className="hos-link" disabled={busy || review} onClick={() => { setAnswer(undefined); setFollowUp(false); }}>Clear</button></div>
             <h3>{answer.question}</h3><div className="journal-copy">{answer.text}</div>
-            <div className="hos-tags">{answer.sources.map(k => <Link key={k} href={links[k]}>{sources[k]}</Link>)}</div>
+            <div className="hos-tags">{answer.genetic && <Link href="/genetics">Genetics</Link>}{answer.sources.map(k => <Link key={k} href={links[k]}>{sources[k]}</Link>)}</div>
           </> : <>
             <h2>Start with a question</h2>
             {examples.map((example, index) => <button key={example} disabled={review} className="journal-example"
-              onClick={() => { setQuestion(example); setSelected(index === 0 ? ['panels'] : index === 1 ? ['metrics'] : [...sourceKeys]); }}>
+              onClick={() => { setQuestion(example); setGenetic([]); setConsent(false); setSelected(index === 0 ? ['panels'] : index === 1 ? ['metrics'] : [...sourceKeys]); }}>
               {example}<ArrowRight /></button>)}
           </>}
           <p className="hos-source">AI can make mistakes. Check the original records and discuss decisions with your clinician.

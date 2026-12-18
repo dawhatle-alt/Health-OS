@@ -162,3 +162,34 @@ Apply `supabase/migrations/20261217_blood_pressure.sql` before deploying and reg
 - The monitor's date stays on the same calendar day. The local time is stored separately. Cuff pulse is independent of resting heart rate.
 - The date, time, two pressures and pulse identify a reading. Different measurements in the same minute are preserved. A matching row, including one with only a changed note, is skipped. Edit notes in the log. Corrections retain the original CSV identity for future imports.
 - The graph connects measured days and shows their means. Period averages weight each measured day equally. Select a point or use the arrow keys to review individual readings. The vault export includes individual measurements.
+
+## Private genetics
+
+Apply `supabase/migrations/20261218_private_genetics.sql` and regenerate Prisma. Keep the existing
+`TOKEN_ENCRYPTION_KEY` stable. The app derives per-account encryption keys and authenticates each record
+and optional PDF against its ID. Keep the key private and backed up. There is no automatic key rotation.
+
+Use Records → Genetics. Open a Markdown review locally or type findings from a report. Choose findings,
+inspect the final selection and confirm. The optional full PDF (up to 3 MB) can contain more than the selected
+rows. Only approved rows and an explicitly attached file are sent to the app. Source dates distinguish a
+print date from a report date. Review status and the latest clinician note can be updated separately.
+Delete a report to remove its findings, review notes and PDF from active storage.
+
+Example review file using synthetic data, with no extra text or pipes in values:
+
+```md
+# Health OS genetics review
+Source: Example summary
+Printed: 2026-01-01
+
+## Wellness
+| Page | Finding | Reported result |
+| --- | --- | --- |
+| 1 | Example marker | Example wording |
+```
+
+Use Printed or Reported for the date. Section titles are Health predispositions, Carrier status, Wellness,
+Ancestry and Traits. There is no automatic PDF extraction or raw DNA processing. General document uploads
+do not have the Genetics protections. Keep reports in Genetics. Ask requires per-question selection and
+approval. The vault separately opts into all findings with review notes and, optionally, full PDFs.
+Generated ZIP files are unencrypted. Use synthetic records only in tests, support messages and screenshots.
