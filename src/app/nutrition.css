@@ -1,0 +1,40 @@
+.health .daily-food { --accent: var(--hot); font-variant-numeric: tabular-nums; min-width: 0 }
+.health .daily-food .goals-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap }
+.health .goals-head a.tile-label { justify-content: flex-start }
+.health .goals-head .hos-link { font-size: 14px; min-height: 34px; padding: 4px 2px }
+.health .goals-head .hos-link svg, .health .goals-head .tile-label svg:last-child { height: 16px; width: 16px }
+.health .daily-food .still { min-height: 105px; height: clamp(107px, 10.6cqw, 154px); margin: 2px 0 8px }
+.health .daily-food .no-meals { text-align: center; margin-block: 5px; font-size: 13px }
+.health .daily-food:not(.nutrition) .goal-grid { margin-top: 14px }
+.health .goal-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; overflow-wrap: anywhere }
+.health .nutrient { display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0 }
+.health .nutrient[data-key=proteinG] { --accent: var(--tone) }
+.health .nutrient[data-key=carbsG] { --accent: var(--sea) }
+.health .nutrient[data-key=fatG] { --accent: var(--rose) }
+.health .nutrient-name { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 550 }
+.health .nutrient-name::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent) }
+.health .nutrient strong { color: var(--ink); font-size: clamp(18px,2.15cqw,30px); line-height: 1.25; letter-spacing: -.035em; font-weight: 600 }
+.health .nutrition .nutrient strong { font-size: clamp(16px,1.38cqw,20px) }
+.health .nutrient strong.goal-over { color: var(--hot) }
+.health .nutrient small { font-size: 13px; line-height: 1.35; color: var(--soft) }
+.health .goal-track { height: 7px; border-radius: 10px; margin: 3px 0; background: var(--base); box-shadow: var(--well); overflow: hidden }
+.health .goal-track i { display: block; height: 100%; background: var(--accent); border-radius: inherit; box-shadow: inset 0 1px 1px #ffffff55 }
+.health .nutrition-dialog { color: var(--ink); width: min(460px, 94vw); max-width: none; max-height: 92dvh; margin: auto; padding: clamp(18px, 4vw, 28px);
+  border: 0; border-radius: var(--edge); background: var(--panel); box-shadow: var(--bevel), 0 18px 80px #08090a66 }
+.health .nutrition-dialog::backdrop { background: #080e14ab; backdrop-filter: blur(5px) }
+.health .nutrition-dialog h2 { margin-top: 6px; font-size: 23px }
+.health .goal-fields { display: grid; gap: 16px; grid-template-columns: repeat(2,minmax(0,1fr)) }
+.health .nutrition-dialog .hos-row { gap: 20px }
+.health .nutrition-dialog [role=alert] { color: var(--rose) }
+@container healthos (min-width:950px) and (max-width:1110px) {
+  .health .nutrition .goal-grid { gap: 10px }
+  .health .nutrition .nutrient small { font-size: 12px }
+}
+@container healthos (max-width:620px) {
+  .health .goal-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 20px }
+  .health .nutrition .nutrient strong { font-size: 18px }
+  .health .daily-food .still { height: clamp(100px, 31cqw, 155px); min-height: 96px }
+}
+@media (pointer:coarse) { .health .goals-head .hos-link { min-height: 44px } }
+@media (max-width:350px) { .health .goal-fields { grid-template-columns: 1fr } }
+@media print { .health .nutrition-dialog, .health .daily-food .still { display: none } }

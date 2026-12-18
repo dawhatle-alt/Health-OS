@@ -1,5 +1,5 @@
 import type { Medication } from '@prisma/client';
-import { iso, mergeVitals, type Snapshot } from '../health';
+import { accountDay, iso, mergeVitals, type Snapshot } from '../health';
 import { getCurrentUserId } from './current-user';
 import { isDatabaseConfigured, prisma } from './db';
 
@@ -19,7 +19,7 @@ export async function getDashboardData(fullHistory = false): Promise<Snapshot> {
   const userId = await getCurrentUserId();
   if (!userId) throw new Error('Sign in required.');
   const where = { userId };
-  const [daily, measurements, panels, drugs, supplements, workouts, docs, imports, events, user, meals, assistant] =
+  const [daily, measurements, panels, drugs, supplements, workouts, docs, imports, events, user, meals, assistant, goals] =
     await Promise.all([
       prisma.healthMetricDaily.findMany({
         where, orderBy: { date: 'desc' }, take: fullHistory ? undefined : 400,
@@ -41,7 +41,9 @@ export async function getDashboardData(fullHistory = false): Promise<Snapshot> {
       prisma.healthEvent.findMany({ where, orderBy: { eventAt: 'desc' }, take: fullHistory ? undefined : 500 }),
       prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true } }),
       prisma.nutritionLog.findMany({ where, orderBy: [{ loggedAt: 'desc' }, { createdAt: 'desc' }] }),
-      prisma.assistantConnection.findFirst({ where: { userId, encryptedKey: { not: null } }, select: { userId: true } })
+      prisma.assistantConnection.findFirst({ where: { userId, encryptedKey: { not: null } }, select: { userId: true } }),
+      prisma.nutritionGoal.findMany({ where, orderBy: { effectiveFrom: 'asc' },
+        select: { effectiveFrom: true, calories: true, proteinG: true, carbsG: true, fatG: true } })
     ]);
 
   const vitals = measurements.reverse().map(v => ({
@@ -59,7 +61,8 @@ export async function getDashboardData(fullHistory = false): Promise<Snapshot> {
   return {
     greeting: hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening',
     source: 'database', account: userId,
-    today: new Intl.DateTimeFormat('sv-SE', { timeZone: user.timezone }).format(now),
+    timezone: user.timezone, today: accountDay(user.timezone, now),
+    nutritionGoals: goals.map(g => ({ ...g, effectiveFrom: iso(g.effectiveFrom) })),
     metrics: mergeVitals(daily.reverse().map(row => ({ ...row, date: iso(row.date) })), vitals),
     vitals,
     ai: assistant ? 'personal' : process.env.OPENAI_API_KEY ? 'server' : 'off',

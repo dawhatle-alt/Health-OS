@@ -59,6 +59,7 @@ model User {
   events           HealthEvent[]
   symptoms         SymptomLog[]
   nutritionLogs    NutritionLog[]
+  nutritionGoals   NutritionGoal[]
   insights         Insight[]
   imports          DataImport[]
   sourceReferences SourceReference[]
@@ -409,4 +410,17 @@ model GeneticReport {
   createdAt      DateTime @default(now())
 
   @@unique([userId, fingerprint])
+}
+
+// A new effective date preserves earlier comparisons. All null clears the targets.
+model NutritionGoal {
+  userId        String
+  effectiveFrom DateTime @db.Date
+  calories      Int?
+  proteinG      Float?
+  carbsG        Float?
+  fatG          Float?
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, effectiveFrom])
 }

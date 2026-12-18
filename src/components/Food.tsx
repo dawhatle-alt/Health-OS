@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Camera, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Nutrition } from './Nutrition';
 import { MealPhoto } from './MealPhoto';
 import { Heading, useHealth } from './AppFrame';
 import { formatDate, offset, requestedDay, type Meal } from '@/lib/health';
@@ -65,11 +66,7 @@ export function Food() {
       </div>
       <button className="hos-link" disabled={editing} onClick={() => move(data.today)}>Today</button>
     </div>
-    <div className="journal-totals">{totals(meals).map(t => <section className="hos-pane" key={t.key}>
-      <div className="hos-overline">{t.label}</div>
-      <strong>{t.total ?? '—'} <small>{t.unit}</small></strong>
-      {t.missing > 0 && <p className="hos-note">{t.missing} missing</p>}
-    </section>)}</div>
+    <Nutrition day={day} food editingMeal={editing} />
     <div className="journal-columns">
       <section className="hos-pane hos-stack">
         <div className="hos-between"><h2>{formatDate(day, true)}</h2><span>{meals.length} {meals.length === 1 ? 'entry' : 'entries'}</span></div>

@@ -103,7 +103,7 @@ The server encrypts tokens with AES-256-GCM and serializes refreshes with a data
 - Select a metric to open Trends. Choose a range, pick an end date and drag across the chart or use the arrow keys to inspect a day. Missing days stay blank.
 - The menu searches sections and record titles. Timeline compares separate 30-day windows before and after each event, excluding the event itself. The counts indicate how much data is available.
 - Labs groups results by exact marker and unit. Pins last during navigation. References are taken from the panel. The lab form supports multiple markers, reviewed CSV entry and one optional report per panel.
-- My progress saves user-entered targets in browser storage per account. Remove a target by clearing its field and saving. Visit summary supports local printing and PDF via the print dialog. Typed questions are not persisted.
+- My progress saves weight, sleep and workout targets in browser storage per account. Remove a target by clearing its field and saving. Visit summary supports local printing and PDF via the print dialog. Typed questions are not persisted.
 - Import data reads CSV or JSON daily summaries. CSV headers include `date`, `readiness_score`, `sleep_score`, `sleep_hours`, `hrv_ms` and `resting_heart_rate`. Use YYYY-MM-DD calendar dates.
 - Vitals are merged by calendar date. Blood pressure uses the mean of paired readings for each day. Weight, resting heart rate and sleep use the latest nonempty manual value. The snapshot includes all vitals and up to 400 daily rows, 500 workouts, 500 events, 200 documents and 100 imports. Older events may lack metric history.
 - Run `npm test` for calendar, comparison, lab grouping, access and Oura import tests. Run `npm run lint`, `npm run typecheck` and `npm run build` before merging.
@@ -202,3 +202,15 @@ configuration and daily quota. No other health records are included. Estimates c
 oils and serving sizes. Remove unwanted items and adjust the percentage eaten, then review and edit
 the meal type, portion, calories and macros. Only Save entry writes to the food log. The meal photo
 is not stored in Health OS. A manual entry is always available.
+
+## Daily nutrition goals
+
+Apply `supabase/migrations/20261219_daily_nutrition_goals.sql` once before deployment and regenerate Prisma.
+The new account-scoped table starts empty. Dashboard, Food and My progress use the same daily totals.
+Choose **Set goals** on today's card. Enter whole calories and/or grams of protein, carbohydrates
+and fat. A blank removes that target. Changes start on the account's current calendar date, replace
+any settings made that same day and carry forward until changed. Previous days keep their own targets.
+
+The bar shows how much of the target has been logged from food. Exercise calories do not increase
+the target. A missing value on any meal marks just that nutrient incomplete until the entry is corrected.
+No nutrition targets are inferred, sent to the assistant or included in vault exports.
