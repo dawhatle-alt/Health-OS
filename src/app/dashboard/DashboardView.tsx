@@ -7,12 +7,12 @@ import { useId, useState, type CSSProperties } from 'react';
 import {
   Activity, ArrowDownRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight,
   CircleGauge, Dumbbell, FlaskConical, Flame, Footprints, Heart, HeartPulse, Moon,
-  Salad, Scale, Utensils, type LucideIcon
+  Salad, Scale, type LucideIcon
 } from 'lucide-react';
 import { useHealth } from '@/components/AppFrame';
 import { SleepReadiness } from '@/components/SleepReadiness';
 import { calendar, formatDate, number, latest, offset, markers, type Reading, type Measure } from '@/lib/health';
-import { totals } from '@/lib/journal';
+import { Nutrition } from '@/components/Nutrition';
 import produce from './produce.png';
 
 type DayProps = { rows: Reading[]; day: string };
@@ -119,26 +119,6 @@ function Pressure({ rows, day }: DayProps) {
   </Link>;
 }
 
-function Nutrition({ day }: { day: string }) {
-  const { data } = useHealth();
-  const meals = (data.meals ?? []).filter(r => r.date === day);
-  const sums = totals(meals);
-  return <Link className="tile nutrition" href={'/food?day=' + day}>
-    <Label icon={Utensils} title="Nutrition" />
-    <div className="still" aria-hidden="true">
-      <Image alt="" src={produce} fill sizes="(max-width: 949px) 92vw, (max-width: 1360px) 46vw, 630px" />
-    </div>
-    {meals.length ? <>
-      <div className="macros">{sums.map(({ key, label, total, unit, missing }) => <div key={key}>
-        <span>{label}</span><strong>{total == null ? '—' : fmt(total)}
-          <small>{total != null ? ' ' + unit : ''}{missing && total != null ? '*' : ''}</small>
-        </strong>
-      </div>)}</div>
-      {sums.some(s => s.missing && s.total != null) && <small className="partial">* Some entries are missing this amount</small>}
-    </> : <div className="food-empty">No meals logged · {data.source === 'database' ? 'Log food' : 'Food log'} <ChevronRight /></div>}
-  </Link>;
-}
-
 function Steps({ rows, day }: DayProps) {
   const series = calendar(rows, day, 7);
   const max = Math.max(...series.map(r => r.steps ?? 0), 1);
@@ -211,7 +191,7 @@ export function DashboardView() {
       <Vital {...view} k="hrvMs" title="HRV" Icon={Activity} accent="tone" unit="ms" />
       <Vital {...view} k="restingHeartRateBpm" title="Resting heart rate" Icon={Heart} accent="rose" unit="bpm" />
       <Pressure {...view} />
-      <Nutrition day={day} />
+      <Nutrition day={day} art={<Image alt="" src={produce} fill sizes="(max-width: 949px) 92vw, (max-width: 1360px) 46vw, 630px" />} />
       <Steps {...view} />
       <div className="overview-chart" id="sleep-readiness">
         <SleepReadiness end={day} rows={rows} initialDays={chartSpan} key={day + '-' + chartSpan} />

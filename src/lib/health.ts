@@ -30,7 +30,11 @@ export type Meal = {
   id: string; date: string; meal: string; summary: string; portion: string; notes: string;
   calories?: number | null; proteinG?: number | null; carbsG?: number | null; fatG?: number | null;
 };
+export type NutritionTargets = Record<'calories' | 'proteinG' | 'carbsG' | 'fatG', number | null>;
+export type NutritionGoal = NutritionTargets & { effectiveFrom: string };
 export type Snapshot = {
+  nutritionGoals?: NutritionGoal[];
+  timezone?: string;
   meals?: Meal[];
   ai?: 'server' | 'personal' | 'off';
   source: 'demo' | 'database';
@@ -50,6 +54,8 @@ export type Snapshot = {
   imports: { id: string; fileName: string; status: string; importType: string; rowsProcessed: number; completedAt: string }[];
 };
 
+export const accountDay = (timezone: string, now = new Date()) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: timezone }).format(now);
 export const iso = (d: Date) => d.toISOString().slice(0, 10);
 // A dashboard date can be valid even if there are no records for the day.
 export function requestedDay(value: string | null, today: string) {

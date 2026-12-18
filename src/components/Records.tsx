@@ -9,6 +9,7 @@ import { useColorMode } from '@/app/providers';
 import { deterministicInsights } from '@/lib/insights';
 import { formatDate, latest, markers, measures, number, offset, windowStats, type Measure } from '@/lib/health';
 import { Heading, useHealth } from './AppFrame';
+import { Nutrition } from './Nutrition';
 import { OuraConnectionCard } from './OuraConnectionCard';
 
 export function Insights() {
@@ -77,6 +78,7 @@ export function Goals() {
   }
   return <>
     <Heading label="Your targets">My progress</Heading>
+    <Nutrition day={data.today} />
     <div className="hos-vitals">{targets.map(({ title, actual, unit, goal, base, detail }) => {
       const fraction = actual != null && goal && base != null ?
         (goal === base ? Number(actual === goal) : (actual - base) / (goal - base)) : null;
@@ -88,7 +90,7 @@ export function Goals() {
       </article>;
     })}</div>
     <form key={raw} className="hos-pane hos-form" onSubmit={save}>
-      <h2>Set your own goals</h2>
+      <h2>Weight, sleep and exercise goals</h2>
       <p className="hos-note">Targets are stored in this browser for this account. Leave a field blank to remove its target.</p>
       <label>Weight (lb)<input name="weight" type="number" min=".1" step=".1" defaultValue={goals.weight} /></label>
       <label>Nightly sleep (hours)<input name="sleep" type="number" min=".1" max="24" step=".1" defaultValue={goals.sleep} /></label>
@@ -240,7 +242,7 @@ export function Settings() {
       <h3>Data source</h3>
       <p>{data.source === 'demo' ? 'Demo data · No database connected. Records are read-only.' :
         'Private account · Manual entries, Oura file imports and optional Oura sync.'}</p>
-      <p>Lab pins last while you navigate. Your targets and theme are stored on this device.</p>
+      <p>Lab pins last while you navigate. Nutrition goals sync across devices. Your other targets and theme are stored on this device.</p>
       <Link href="/imports" className="hos-link">Import history <ArrowRight /></Link>
       <Link href="/ask" className="hos-link">Ask Health OS · OpenAI settings <ArrowRight /></Link>
       <Link href="/vault" className="hos-link">Export Obsidian vault <ArrowRight /></Link>

@@ -9,6 +9,7 @@ import { BloodPressure } from '@/components/BloodPressure';
 import { Food } from '@/components/Food';
 import { Assistant } from '@/components/Assistant';
 import '@/app/genetics.css';
+import '@/app/nutrition.css';
 import { Genetics } from '@/components/Genetics';
 import { Vault } from '@/components/Vault';
 
