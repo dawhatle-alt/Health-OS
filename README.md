@@ -193,3 +193,12 @@ Ancestry and Traits. There is no automatic PDF extraction or raw DNA processing.
 do not have the Genetics protections. Keep reports in Genetics. Ask requires per-question selection and
 approval. The vault separately opts into all findings with review notes and, optionally, full PDFs.
 Generated ZIP files are unencrypted. Use synthetic records only in tests, support messages and screenshots.
+
+## Meal photos
+
+Food → Meal photo accepts a camera shot or an existing photo. Health OS re-encodes it locally and shows
+the image and optional ingredient details before sharing. The meal request uses the existing OpenAI
+configuration and daily quota. No other health records are included. Estimates can miss ingredients,
+oils and serving sizes. Remove unwanted items and adjust the percentage eaten, then review and edit
+the meal type, portion, calories and macros. Only Save entry writes to the food log. The meal photo
+is not stored in Health OS. A manual entry is always available.

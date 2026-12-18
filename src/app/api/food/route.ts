@@ -25,6 +25,8 @@ export async function POST(request: Request) {
   try {
     const userId = await getCurrentUserId();
     if (!userId) return Response.json({ error: 'Sign in required.' }, { status: 401 });
+    const account = request.headers.get('x-health-account');
+    if (account && account !== userId) return badRequest('Account changed. Reload Food first.');
     const row = parsed.data;
     if ('remove' in row) {
       const deleted = await prisma.nutritionLog.deleteMany({ where: { userId, id: row.remove } });

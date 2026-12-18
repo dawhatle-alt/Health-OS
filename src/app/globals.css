@@ -1220,3 +1220,15 @@ a {
   .health .bp-fields, .health .bp-summary { grid-template-columns: minmax(0, 1fr); }
   .health .bp-summary article:not(:last-child) small { display: inline; }
 }
+
+.health .meal-camera { min-width: 0; overflow-wrap: anywhere; }
+.health .meal-share { display: grid; gap: 12px; font-weight: 600; }
+.health .meal-share input[type=range] { width: 100%; padding: 0; accent-color: var(--tone); height: 32px; }
+.health .meal-estimates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.health .meal-estimates div { padding: 12px; border-radius: 14px; background: var(--base); box-shadow: var(--well); }
+.health .meal-estimates span { display: block; color: var(--soft); font-size: 14px; }
+.health .meal-estimates strong { color: var(--tone); font-size: 20px; }
+.health .meal-estimates div:first-child strong { color: var(--hot); }
+@container healthos (max-width: 950px) {
+  .health .journal-columns > .meal-camera { grid-row: 1; }
+}

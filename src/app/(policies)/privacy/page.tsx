@@ -64,7 +64,9 @@ export default function PrivacyPage() {
       <h2>Optional AI assistance</h2>
       <p>
         When you confirm an AI request we send the reviewed question and selected text, or the
-        selected workout photo, to OpenAI. We request that responses not be stored. Health OS
+        selected workout photo, or your meal photo and optional ingredient details, to OpenAI.
+        Health OS re-encodes meal photos on your device. It does not save the meal image. Only a food entry
+        you choose to save is added to your log. Check all estimates before saving. We request that responses not be stored. Health OS
         does not write conversations to the database. A draft becomes a record only when you
         save it. OpenAI may retain content for abuse monitoring under its{' '}
         <a href="https://developers.openai.com/api/docs/guides/your-data">API data controls</a>.
