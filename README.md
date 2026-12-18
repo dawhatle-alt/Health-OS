@@ -214,3 +214,17 @@ any settings made that same day and carry forward until changed. Previous days k
 The bar shows how much of the target has been logged from food. Exercise calories do not increase
 the target. A missing value on any meal marks just that nutrient incomplete until the entry is corrected.
 No nutrition targets are inferred, sent to the assistant or included in vault exports.
+
+## Smart scale
+
+Apply `supabase/migrations/20261220_scale_history.sql` once before deploying and regenerate Prisma.
+Open **Scale** from the menu or Import data. Choose the original English CSV with a quoted US
+date and 12-hour time, pounds, percentages and the 14 measurement columns in the exported order.
+Preview counts before import. Only measurements are saved. The file and its name remain on your device.
+Use **Add reading** for an individual weigh-in. Re-export and import again for updates.
+
+Identical normalized rows are skipped per account, including overlaps across exports. Different results at the
+same local minute are retained. For the latest daily point, ties prefer the most complete record then
+a stable fingerprint. Scale pulse stays separate from resting and cuff pulse. The dashboard uses
+scale weight, with a manual vital taking priority on the same date. Only the Scale view loads the full
+composition series. Long ranges show monthly means of each day's latest available value.

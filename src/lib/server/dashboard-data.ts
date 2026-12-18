@@ -1,5 +1,7 @@
 import type { Medication } from '@prisma/client';
 import { accountDay, iso, mergeVitals, type Snapshot } from '../health';
+import { withScaleWeights } from '../scale';
+import { scaleOrder } from './scale';
 import { getCurrentUserId } from './current-user';
 import { isDatabaseConfigured, prisma } from './db';
 
@@ -19,7 +21,7 @@ export async function getDashboardData(fullHistory = false): Promise<Snapshot> {
   const userId = await getCurrentUserId();
   if (!userId) throw new Error('Sign in required.');
   const where = { userId };
-  const [daily, measurements, panels, drugs, supplements, workouts, docs, imports, events, user, meals, assistant, goals] =
+  const [daily, measurements, panels, drugs, supplements, workouts, docs, imports, events, user, meals, assistant, goals, scale] =
     await Promise.all([
       prisma.healthMetricDaily.findMany({
         where, orderBy: { date: 'desc' }, take: fullHistory ? undefined : 400,
@@ -43,7 +45,8 @@ export async function getDashboardData(fullHistory = false): Promise<Snapshot> {
       prisma.nutritionLog.findMany({ where, orderBy: [{ loggedAt: 'desc' }, { createdAt: 'desc' }] }),
       prisma.assistantConnection.findFirst({ where: { userId, encryptedKey: { not: null } }, select: { userId: true } }),
       prisma.nutritionGoal.findMany({ where, orderBy: { effectiveFrom: 'asc' },
-        select: { effectiveFrom: true, calories: true, proteinG: true, carbsG: true, fatG: true } })
+        select: { effectiveFrom: true, calories: true, proteinG: true, carbsG: true, fatG: true } }),
+      prisma.scaleReading.findMany({ where, orderBy: scaleOrder, select: { taken: true, weightLb: true } })
     ]);
 
   const vitals = measurements.reverse().map(v => ({
@@ -63,7 +66,7 @@ export async function getDashboardData(fullHistory = false): Promise<Snapshot> {
     source: 'database', account: userId,
     timezone: user.timezone, today: accountDay(user.timezone, now),
     nutritionGoals: goals.map(g => ({ ...g, effectiveFrom: iso(g.effectiveFrom) })),
-    metrics: mergeVitals(daily.reverse().map(row => ({ ...row, date: iso(row.date) })), vitals),
+    metrics: mergeVitals(withScaleWeights(daily.reverse().map(row => ({ ...row, date: iso(row.date) })), scale), vitals),
     vitals,
     ai: assistant ? 'personal' : process.env.OPENAI_API_KEY ? 'server' : 'off',
     meals: meals.map(m => ({

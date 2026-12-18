@@ -178,9 +178,10 @@ export function Records() {
       </table></div>
     </>}
     {page === 'vitals' && <>
+      {data.source === 'database' && <Link className="hos-link" href="/scale">Scale history and body composition <ArrowRight /></Link>}
       <div className="hos-tags"><Link href="/trends?metric=weightLb">Weight trend</Link>
         <Link href="/blood-pressure">Blood pressure log &amp; trends</Link></div>
-      {!data.vitals.length && <p>No measurements recorded.</p>}
+      {!data.vitals.length && <p>No manual measurements recorded.</p>}
       <div className="hos-vitals">{[...data.vitals].reverse().map(v => <article className="hos-pane" key={v.id}>
         <div className="hos-overline">{formatDate(v.measuredAt, true)} {clockLabel(v.bpTime)}</div>
         <h2>{[v.weightLb != null && v.weightLb + ' lb', v.systolicBp != null && v.systolicBp + '/' + (v.diastolicBp ?? '—') + ' mmHg',
