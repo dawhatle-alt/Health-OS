@@ -59,7 +59,7 @@ export function ChartCard({ title, rows, keys, end, events, initialDays = 30, pr
   const pos = index < 0 ? days - 1 : index;
   const current = points[pos];
   const height = width < 500 ? 222 : 254;
-  const left = 48, right = Math.max(left + 1, width - 18), top = 16, bottom = height - 42;
+  const left = keys.includes('steps') ? 64 : 48, right = Math.max(left + 1, width - 18), top = 16, bottom = height - 42;
   const min = Math.min(...values), max = Math.max(...values);
   const precision = pressureDays || keys.every(k => measures[k][1] === 'pt') ? 1 : 0.1;
   const step = values.length ? Math.max(precision, Math.ceil((max - min) / (3 * precision)) * precision) : 1;
@@ -125,7 +125,7 @@ export function ChartCard({ title, rows, keys, end, events, initialDays = 30, pr
             return <g key={k}>
               {!pressureDays && !j && series.every(v => v != null) && <path fill={'url(#' + fill + ')'}
                 d={path + ' L' + right + ',' + bottom + ' H' + left + 'Z'} />}
-              <path d={path} stroke={color(k)} strokeWidth="3" strokeLinecap="round" fill="none"
+              <path d={path} className="trace" stroke={color(k)} strokeWidth="3" strokeLinecap="round" fill="none"
                 strokeDasharray={j ? '6 5' : undefined} strokeLinejoin="round" />
               {series.map((v, i) => v != null && (pressureDays || (keys.length === 1 && days <= 30) ||
                 (series[i - 1] == null && series[i + 1] == null)) &&
@@ -138,7 +138,7 @@ export function ChartCard({ title, rows, keys, end, events, initialDays = 30, pr
           {keys.map(k => current[k] != null && <circle key={k} cx={x(pos)} cy={y(current[k])}
             r="6" fill={color(k)} stroke="var(--paper, currentColor)" strokeWidth="2.5" />)}
         </svg>
-        <input type="range" min={0} max={days - 1} value={pos} aria-label="Explore daily readings"
+        <input type="range" min={0} max={days - 1} value={pos} style={{ left: left - 8, width: Math.max(16, right - left + 16) }} aria-label="Explore daily readings"
           aria-valuetext={current.date + ', ' + summary} onChange={e => explore(e.target.valueAsNumber)}
           onClick={e => { if (pressureDays) explore(e.currentTarget.valueAsNumber); }}
           onKeyDown={e => {

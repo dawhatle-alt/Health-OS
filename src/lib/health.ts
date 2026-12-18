@@ -8,6 +8,7 @@ export const measures = {
   restingHeartRateBpm: ['Resting HR', 'bpm', 'rose'],
   weightLb: ['Weight', 'lb', 'sea'],
   activityScore: ['Activity', 'pt', 'sea'],
+  steps: ['Steps', 'steps', 'tone'],
   sleepHours: ['Sleep time', 'h', 'violet'],
   systolicBp: ['Systolic BP', 'mmHg', 'rose'],
   diastolicBp: ['Diastolic BP', 'mmHg', 'sea'],
@@ -17,8 +18,10 @@ export const measures = {
 } as const;
 
 export type Measure = keyof typeof measures;
-export const measureKeys = Object.keys(measures) as Measure[];
-export type Reading = { date: string; steps?: number | null; caloriesActive?: number | null } & Partial<Record<Measure, number | null>>;
+export const trendKeys = Object.keys(measures) as Measure[];
+// Steps already have their own vault entry. Keep the existing assistant and insight inputs unchanged.
+export const measureKeys = trendKeys.filter(k => k !== 'steps');
+export type Reading = { date: string; caloriesActive?: number | null } & Partial<Record<Measure, number | null>>;
 export type Panel = Omit<LabPanel, 'results'> & {
   documentId?: string;
   results: { testName: string; value: number; unit: string; referenceRange: string; status: string }[];
@@ -48,6 +51,13 @@ export type Snapshot = {
 };
 
 export const iso = (d: Date) => d.toISOString().slice(0, 10);
+// A dashboard date can be valid even if there are no records for the day.
+export function requestedDay(value: string | null, today: string) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value < '1900-01-01' || value > today) return undefined;
+  const date = new Date(value);
+  return Number.isFinite(date.valueOf()) && iso(date) === value ? value : undefined;
+}
+
 export const offset = (date: string, days: number) => iso(new Date(Date.parse(date) + days * 86400000));
 export const formatDate = (date: string, full = false) => new Date(date).toLocaleDateString('en-US', {
   month: 'short', day: 'numeric', year: full ? 'numeric' : undefined, timeZone: 'UTC'

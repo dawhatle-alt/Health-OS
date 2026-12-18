@@ -4,15 +4,15 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
-import { Activity, LogOut, Menu, Moon, Plus, Search, Sun, X } from 'lucide-react';
+import { Activity, LogOut, Menu, Moon, Plus, Search, Sparkles, Sun, X } from 'lucide-react';
 import { useColorMode } from '@/app/providers';
 import { markers, timeline, type Snapshot } from '@/lib/health';
 import type { HealthEvent } from '@/lib/types';
 
-const primary = { dashboard: 'Today', trends: 'Trends', labs: 'Labs', food: 'Food', timeline: 'Timeline', ask: 'Ask' };
+const primary = { dashboard: 'Today', trends: 'Trends', 'blood-pressure': 'Blood pressure', labs: 'Labs', food: 'Food', timeline: 'Timeline' };
 const groups = {
-  Overview: { ...primary, insights: 'What changed', goals: 'My progress', visit: 'Visit summary' },
-  Records: { 'blood-pressure': 'Blood pressure', oura: 'Oura', vitals: 'Vitals', workouts: 'Workouts', medications: 'Medications',
+  Overview: { ...primary, ask: 'Ask', insights: 'What changed', goals: 'My progress', visit: 'Visit summary' },
+  Records: { oura: 'Oura', vitals: 'Vitals', workouts: 'Workouts', medications: 'Medications',
     supplements: 'Supplements', documents: 'Documents' },
   Manage: { vault: 'Health vault · Obsidian', add: 'Add record', imports: 'Import data', settings: 'Settings' }
 };
@@ -91,12 +91,14 @@ export function AppFrame({ data, name, children }: { data: Snapshot; name: strin
           <Link className="hos-brand" href="/dashboard"><span><Activity /></span>Health OS</Link>
           <nav aria-label="Primary">
             {Object.entries(primary).map(([path, title]) =>
-              <Link key={path} href={'/' + path} aria-current={pathname === '/' + path ? 'page' : undefined}>
-                {title}
+              <Link key={path} href={'/' + path} aria-current={pathname === '/' + path ? 'page' : undefined} aria-label={title}>
+                {path === 'blood-pressure' ? <><span className="long-bp">{title}</span><span className="short-bp">BP</span></> : title}
               </Link>)}
           </nav>
           <div className="hos-tools">
             {data.source === 'demo' && <span className="hos-demo">Demo data</span>}
+            <Link href="/ask" aria-label="Ask" title="Ask" className="hos-round ask-shortcut"
+              aria-current={pathname === '/ask' ? 'page' : undefined}><Sparkles /></Link>
             {data.source === 'database' && <Link href="/add" className="hos-round" aria-label="Add record"><Plus /></Link>}
             <button className="hos-round" aria-label={'Switch to ' + (mode === 'dark' ? 'light' : 'dark') + ' mode'} onClick={toggleMode}>
               {mode === 'dark' ? <Sun /> : <Moon />}

@@ -1,0 +1,249 @@
+/* Health OS — shared surfaces, data visualizations and touch layouts. */
+@media screen {
+.health{--base:#eef2f1;--paper:#fff;--line:#c5d3cf;--soft:#445b60;--ink:#1e3134;--tone:#066957;--hot:#985200;--violet:#855204;--rose:#bc383e;--sea:#175f91;--grid:#c6d2d3;--axis:#405354;--accent:var(--tone);--gap:18px;--panel:linear-gradient(140deg,#fff,#f6f9f8);--frame:linear-gradient(140deg,#edf1ef,#d9e4e2);--bevel:inset 0 1px 1px white,0 2px 2px #2839340c,0 7px 14px #2f4e461c;--edge:22px;--pad:clamp(16px,1.6cqw,23px);--well:inset 0 2px 5px #213c3919,0 1px #fff9;}
+@media screen{
+.health[data-theme=dark]{--ink:#f6f7f4;--soft:#bac6c8;--paper:#2b3136;--base:#1e2428;--tone:#81e7bc;--low:#27483e;--hot:#ffc067;--violet:#ffce76;--rose:#ff8780;--sea:#86d0ef;--grid:#505b60;--axis:#c7d3d5;--line:#465055;--panel:linear-gradient(145deg,#3a4247 0%,#30383d 35%,#2a3035 75%,#272e33 100%);--frame:radial-gradient(ellipse 90% 70% at 90% -5%,#414b4e 0%,transparent 72%),linear-gradient(145deg,#292f34,#1d2327 50%,#181e21);--bevel:inset 1px 1.5px 1.5px #ffffff28,inset -1px -1px 1px #080c1066,inset 0 -5px 11px #151b1d25,0 2px 2px #06090c60,0 6px 9px #06090c59,0 13px 18px -6px #080c10a6;--well:inset 1px 3px 7px #090c1099,0 1px #ffffff18}
+}
+.health .hos-shell{background:var(--frame);font:15px/1.45 "Segoe UI",system-ui,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.health .hos-header{background:transparent;border:0;min-height:72px;gap:18px;padding-block:12px;position:relative}
+.health .hos-brand{letter-spacing:-.045em;font-size:21px}.health .hos-brand span{background:var(--panel);color:var(--tone);box-shadow:var(--bevel);width:38px;height:38px;border-radius:13px}
+.health nav{position:relative;gap:4px}.health nav a{padding:11px clamp(9px,1.3cqw,20px);font-size:14px;white-space:nowrap;border-radius:14px}
+.health nav a[aria-current=page]{background:var(--base);box-shadow:var(--well);color:var(--tone)}
+.health .hos-round{box-shadow:var(--bevel);background:var(--panel);border:0;width:38px;height:38px}
+.health .hos-demo{margin-right:7px;color:var(--soft);font-weight:500}.health .hos-demo:before{background:var(--hot);box-shadow:0 0 8px #ffb44350}
+.health .hos-main{padding-top:15px;padding-bottom:40px;gap:var(--gap)}
+.health .intro{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.health .intro h1,.health .hos-main>.hos-between h1{font:600 clamp(25px,2.6cqw,36px)/1.25 "Segoe UI",system-ui,sans-serif;letter-spacing:-.045em}
+.health .intro em{font-style:normal;color:var(--tone)}
+.health .day-switch{display:flex;gap:6px;align-items:center;color:var(--soft)}.health .day-switch button{padding:8px;min-height:36px;border-radius:12px}.health .day-switch .date-label{font-size:14px;font-weight:500;color:var(--ink);opacity:1}.health .day-switch button:not(:disabled):hover{background:var(--base)}
+.health .board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);grid-auto-flow:row;grid-template-rows:auto auto 1fr}
+.health .tile,.health .hos-pane{background:var(--panel);box-shadow:var(--bevel);border:0;border-radius:var(--edge);padding:var(--pad)}
+.health .tile{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;position:relative;min-width:0;transition:transform .22s ease,filter .22s ease}
+.health .tile-label{display:flex;align-items:center;gap:9px;min-width:0;color:var(--ink);font-weight:570;font-size:clamp(14px,1.2cqw,16px);line-height:1.25;letter-spacing:-.015em}
+.health .tile-label svg.lucide{width:19px;height:19px;color:var(--accent);stroke-width:2}
+.health .tile-label svg.corner{margin-left:auto;color:var(--soft);width:16px;height:16px;opacity:.8}
+.health .figure{display:flex;gap:6px;align-items:baseline;font-size:clamp(32px,3.2cqw,44px);font-weight:560;line-height:1.08;letter-spacing:-.05em;margin-top:14px}
+.health .figure small,.health .macros small{color:var(--soft);letter-spacing:0;font-size:14px;font-weight:450}
+.health .since,.health .microcopy,.health .extra>span{font-size:13px;color:var(--soft);font-weight:450;line-height:1.4}
+.health .since b{font-weight:600;display:inline-flex;align-items:center;gap:2px;color:var(--accent);margin-right:2px}.health .since svg.lucide{width:15px;height:15px;stroke-width:2.2;vertical-align:middle;align-self:center}
+.health .microcopy{margin-top:6px}.health .mini{display:block;width:100%;height:clamp(42px,4.45cqw,60px);margin:5px 0 9px;overflow:visible;flex:1}
+.health[data-theme=dark] .trace{filter:drop-shadow(0 2px 2px #0c1016aa)}
+.health .ring-row{flex:1;display:flex;align-items:center;justify-content:space-between;gap:clamp(8px,1.1cqw,18px);margin-top:10px}
+.health .extra{display:grid;gap:1px;flex:1;min-width:0}.health .extra>strong{font-size:clamp(23px,2cqw,29px);font-weight:570;letter-spacing:-.04em}.health .extra .since{margin-top:5px}.health .extra .since b{display:flex}
+.health .dial{width:52%;max-width:140px;aspect-ratio:1;position:relative;border-radius:50%;background:#212629;box-shadow:inset 0 4px 10px #080d10ae,0 1px 2px #fff3;flex:none}
+.health .rim,.health .band,.health .inner{position:absolute;border-radius:50%;inset:4%}
+.health .rim{background:#171d20;box-shadow:inset 0 2px 6px #07090b}
+.health .band{background:conic-gradient(from 218deg,#ed625b,#ff973b 19%,#ffd96d 42%,#c1ea82 59%,#58e3a0 79%,#64d4be);mask:conic-gradient(from 218deg,#000 var(--angle),transparent calc(var(--angle) + .4deg));box-shadow:inset 1px 2px 2px #ffffffa8,inset 2px -3px 5px #491c0f77}
+.health .warm-tile{--accent:var(--hot)}.health .warm .band{background:conic-gradient(from 218deg,#ff7663,#ffd368 34%,#ff9239 61%,#ff5545 90%,#bf3d33)}
+.health .inner{inset:15.5%;background:linear-gradient(150deg,#353e44,#242b30);box-shadow:0 0 3px #2d0d0077,1px 4px 6px #15171566,inset 0 2px 2px #ffffff21;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+.health .inner strong{font-size:clamp(26px,2.75cqw,39px);line-height:1.05;font-weight:570;letter-spacing:-.05em}.health .inner span{font-size:12px;font-weight:450;color:#c6d1d4}
+.health .pressure{--accent:var(--rose)}.health .pressure .figure{gap:4px;font-size:clamp(29px,2.9cqw,40px)}.health .figure .slash{color:var(--soft);font-weight:350}
+.health .pressure .mini{margin:12px 0;height:80px}.health .keys{display:flex;align-items:center;gap:14px;font-size:12.5px;font-weight:500;color:var(--soft)}
+.health .keys span,.health .macros span{display:flex;align-items:center;gap:6px}
+.health .keys span:before,.health .macros span:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.health .keys span+span:before{background:var(--sea)}
+.health .nutrition{grid-column:span 2;--accent:var(--hot);padding-bottom:17px;background:radial-gradient(ellipse 65% 50% at 52% 53%,#0d151975,transparent),var(--panel)}
+.health .still{display:grid;place-items:center;position:relative;margin:0 -3% 5px;height:clamp(148px,13cqw,182px);flex:1}
+.health .still img{position:absolute;width:100%;height:100%;object-fit:contain;filter:drop-shadow(1px 10px 8px #0506088c);pointer-events:none}
+.health .macros{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;position:relative;gap:0}
+.health .macros>div+div{border-left:1px solid var(--line)}.health .macros>div:nth-child(2){--accent:var(--tone)}.health .macros>div:nth-child(3){--accent:var(--sea)}.health .macros>div:nth-child(4){--accent:var(--rose)}
+.health .macros span{justify-content:center;color:var(--soft);font-size:13px;font-weight:480;margin:0 0 3px}
+.health .macros strong{font-size:clamp(18px,1.84cqw,25px);line-height:1.14;letter-spacing:-.04em;font-weight:570}.health .macros small{font-size:13px}
+.health .columns{margin-top:16px;display:flex;justify-content:space-between;gap:6px;flex:1;padding:0 2px}.health .columns>div{display:flex;flex-direction:column;align-items:center;gap:9px;flex:1;color:var(--soft);font-size:12px}
+.health .bar-track{flex:1;display:flex;flex-direction:column-reverse;width:min(68%,25px);min-height:77px;border-radius:5px;background:var(--base);box-shadow:var(--well)}
+.health .bar-track i{display:block;border-radius:5px;background:linear-gradient(180deg,#abefae,#69c79b 52%,#387968);box-shadow:inset 1px 1.5px 2px #ffffff60,inset -2px -2px 3px #032b2855,0 3px 5px #11151944}
+.health .columns>div:last-child i{background:linear-gradient(#ffde80,#ffaf4c,#d65b35)}.health .columns>div:last-child span{color:var(--hot)}
+.health .overview-chart{grid-column:span 2;min-width:0}.health .overview-chart .hos-pane{height:100%;display:flex;flex-direction:column;justify-content:space-between}
+.health .split{display:grid;gap:var(--gap);grid-template-rows:1fr 1fr;min-width:0}.health .split .dial{max-width:104px}.health .split .inner strong{font-size:26px}
+.health .split .mini{height:34px;margin:3px 0}.health .split .figure{font-size:32px;margin-top:8px}.health .split .tile{padding-block:15px}.health .split .extra .since b{display:inline-flex}
+.health .recents{display:flex;flex-direction:column}.health .recents .hos-listbutton{flex:1;padding:10px 0}.health .hos-listbutton[data-kind]{--hue:var(--tone)}
+.health .hos-listbutton[data-kind=Workout]{--hue:var(--hot)}.health .hos-listbutton[data-kind=Vital]{--hue:var(--rose)}
+.health .hos-eventtext{font-size:14px}.health .hos-eventicon{box-shadow:var(--well);background:var(--base)}
+.health .hos-ranges,.health .hos-compare>div{box-shadow:var(--well)}.health .hos-ranges :is(button,a)[aria-pressed=true],.health .hos-tags :is(button,a)[aria-pressed=true]{background:var(--tone);color:var(--paper)}
+.health .hos-tags button{box-shadow:var(--bevel);border:0;padding:10px 15px}.health .hos-tags{gap:10px}
+.health .hos-plot text{font-size:13px}.health .hos-legend,.health .hos-caption{font-size:13px}.health .hos-legend{margin:12px 0 8px}.health .hos-caption{gap:6px 10px}
+.health .hos-plot{position:relative}.health .hos-chartpane{min-width:0}.health .hos-plot input{cursor:crosshair}
+.health .hos-overline{font-size:12px}.health .hos-link{font-size:13px}
+.health .hos-plot svg{min-width:0}.health .hos-pane h2{font-size:clamp(17px,1.55cqw,21px)}
+.health .hos-marker:hover,.health .hos-listbutton:hover{border-radius:10px}
+.health .hos-note{font-size:14px}.health .hos-scale{background:var(--base)}
+.health input:focus-visible,.health button:focus-visible,.health a:focus-visible{outline:3px solid var(--tone);outline-offset:3px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.health .tile:hover,.health .hos-round:hover{transform:translateY(-3px);filter:brightness(1.075)}.health .hos-round:active,.health .tile:active{transform:translateY(1px)}}
+@container healthos (max-width:1110px){
+.health .board{gap:14px}.health .tile,.health .hos-pane{padding:16px}.health .hos-header{gap:12px}.health .hos-tools{gap:7px}.health .hos-demo{margin-right:3px}
+.health .hos-header nav a{padding:10px 9px;font-size:13.5px}.health .hos-header .hos-brand{font-size:18px;gap:8px}
+.health .extra .since{font-size:12px}.health .tile-label{gap:7px;font-size:14px}.health .keys{font-size:12px;gap:9px}.health .macros small{font-size:12px}
+.health .split .tile{padding-block:14px}.health .recents .hos-listbutton{gap:6px}.health .recents .hos-listbutton>svg{display:none}.health .recents .hos-eventicon{width:30px;height:30px}
+.health .hos-eventtext{font-size:13px}.health .hos-legend span{font-size:12.5px}
+}
+@container healthos (max-width:949px){
+.health .hos-header{flex-wrap:wrap;gap:12px;padding-top:16px}.health .hos-header nav{order:3;width:100%;justify-content:space-between;overflow:auto;scrollbar-width:none}
+.health .hos-header nav a{flex:auto;white-space:nowrap;min-width:max-content}
+.health .board{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:16px}
+.health .nutrition{grid-row:3;grid-column:1/-1}.health .still{height:clamp(148px,25cqw,204px)}
+.health .mini{height:52px}.health .tile,.health .hos-pane{padding:20px}.health .figure{font-size:36px}
+.health .dial{width:48%;max-width:130px}.health .extra .since{font-size:13px}.health .gauge .inner strong{font-size:30px}
+.health .ring-row{gap:19px;justify-content:center}.health .extra{flex:0 1 115px}.health .tile-label{font-size:16px}
+.health .overview-chart{grid-column:1/-1}.health .hos-main{padding-top:8px}.health .recents .hos-listbutton>svg{display:block}
+.health .macros strong{font-size:24px}.health .hos-tools{gap:12px}
+}
+@container healthos (max-width:550px){
+.health .board,.health .split{gap:12px}.health .hos-header{padding-top:13px;gap:12px}.health .hos-header .hos-tools{gap:9px}
+.health .hos-header nav a{padding:9px 10px;font-size:13px}.health .hos-header nav{justify-content:flex-start;gap:3px}
+.health .hos-header .hos-brand{font-size:18px}.health .hos-header .hos-demo{font-size:11px}.health .hos-main{gap:13px;padding-top:6px}
+.health .intro{display:grid;justify-items:start;gap:6px;margin:0}.health .intro h1{font-size:26px}
+.health .day-switch{margin-left:-6px;gap:0}.health .day-switch button{padding:5px;min-height:29px}.health .day-switch .date-label{font-size:13px;gap:5px}
+.health .tile,.health .hos-pane{padding:14px;border-radius:18px}.health .tile-label{font-size:13.5px;gap:6px;min-height:18px}.health .tile-label svg.lucide{width:16px;height:16px}.health .tile-label svg.corner{display:none}
+.health .figure,.health .pressure .figure{font-size:29px}.health .pressure .figure{flex-wrap:wrap;gap:2px;margin-top:12px}.health .pressure .figure small{font-size:11px;margin-left:2px}
+.health .since,.health .microcopy{font-size:11.5px}.health .keys{flex-wrap:wrap;gap:6px;font-size:11px}.health .keys span:before,.health .macros span:before{width:6px;height:6px}.health .keys span{gap:4px}
+.health .ring-row{margin-top:8px;flex-direction:column;gap:7px;justify-content:center}.health .extra{flex:none;display:flex;align-items:baseline;gap:3px;justify-content:center}
+.health .extra>span:first-child,.health .extra>strong{display:none}.health .extra .since{font-size:11.5px;margin-top:0}.health .extra .since b{display:inline-flex}
+.health .dial{width:96px;max-width:100%}.health .gauge .inner strong{font-size:25px}.health .inner span{font-size:10px}.health .mini{height:40px}
+.health .still{height:clamp(101px,30cqw,149px);margin:1px -2% 6px}.health .macros strong{font-size:18px}.health .macros span{font-size:11.5px;gap:4px}.health .macros small{font-size:10px}
+.health .pressure .mini{height:57px}.health .columns{gap:2px;margin-top:11px}.health .bar-track{min-height:54px}.health .columns>div{font-size:11px;gap:6px}
+.health .split,.health .recents{grid-column:1/-1}.health .split{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}
+.health .recents .hos-eventtext{font-size:14px}.health .recents .hos-listbutton{gap:11px}.health .hos-legend{gap:10px}.health .hos-plot text{font-size:12px}
+.health .hos-legend span{font-size:12px}.health .hos-legend span:before{width:16px}.health .hos-caption{font-size:12.5px}
+}
+@container healthos (max-width:370px){
+.health .hos-header .hos-tools{gap:5px}.health .hos-header .hos-brand{font-size:16px}.health .hos-round{min-width:32px;width:32px;height:32px}.health .hos-demo{font-size:10px}
+.health .tile{padding:12px}.health .macros strong{font-size:16px}.health .pressure .figure{font-size:24px}.health .tile-label{font-size:12px}.health .keys{font-size:10px}
+}
+
+.health .still{flex:1 0 auto;min-height:clamp(148px,13cqw,182px)}
+.health .short-bp{display:none}
+.health .split .extra .since b{display:flex}
+.health[data-theme=light] .nutrition{background:var(--panel)}
+.health[data-theme=light] .still img{filter:drop-shadow(1px 9px 7px #23373455)}
+.health .figure small{margin-left:2px}
+.health .hos-header nav{scroll-padding:5px}
+@container healthos (max-width:949px){
+ .health .still{min-height:clamp(148px,25cqw,204px)}
+}
+@container healthos (max-width:550px){
+ .health .long-bp{display:none}.health .short-bp{display:inline}
+ .health .hos-header nav a{padding:10px 5px;min-width:0;font-size:12.5px;flex:1 0 auto}
+ .health .hos-header nav{gap:2px;justify-content:space-between}
+ .health .still{min-height:clamp(101px,30cqw,149px)}
+ .health .split .extra .since b{display:inline-flex}
+ .health .day-switch button{min-height:36px}
+}
+@container healthos (max-width:365px){
+ .health .hos-header nav a{font-size:12px;padding-inline:3px}
+}
+
+/* Sleep and readiness share a date cursor and a score scale. */
+.health .scores { height:100%;display:flex;flex-direction:column;gap:11px;min-width:0;container:scorecard / inline-size }
+.health .score-top,.health .score-mode,.health .score-date,.health .score-foot {display:flex;align-items:center}
+.health .score-top {gap:9px;justify-content:space-between;flex-wrap:wrap}
+.health .score-top h2 {margin-right:auto}
+.health .score-top .enlarge,.health .score-date button {height:36px;width:36px;flex:none;border-radius:11px;color:var(--soft)}
+.health .score-top .enlarge {box-shadow:var(--bevel);background:var(--panel);color:var(--ink)}
+.health .score-top .enlarge:hover,.health .score-date button:not(:disabled):hover{color:var(--tone);background:var(--base)}
+.health .score-mode {justify-content:space-between;min-height:22px;color:var(--soft);font-size:13px;font-weight:500}
+.health .score-mode button,.health .scores-detail {font-size:14px;color:var(--tone);font-weight:600;gap:5px}
+.health .score-mode button:hover,.health .scores-detail:hover {text-decoration:underline}
+.health .score-charts{display:grid;gap:15px;flex:1;align-content:space-evenly;min-width:0}
+.health .score-panel {display:grid;grid-template-columns:108px minmax(0,1fr);align-items:start;gap:7px;min-width:0}
+.health .score-panel.sleepScore{--series:var(--violet)}
+.health .score-panel.readinessScore{--series:var(--tone)}
+.health .score-label {display:flex;align-items:flex-start;flex-direction:column;gap:4px;align-self:center}
+.health .score-panel:last-child .score-label {margin-bottom:26px}
+.health .score-label>span {display:flex;align-items:center;gap:6px;font-weight:550;font-size:15px}
+.health .score-label svg.lucide{width:18px;height:18px;color:var(--series)}
+.health .score-label strong{font-size:30px;font-weight:560;line-height:1.16;letter-spacing:-.04em;color:var(--series);font-variant-numeric:tabular-nums}
+.health .score-label small{font-size:13px;line-height:1.1}
+.health .score-plot{position:relative;min-width:0}
+.health .score-plot svg{display:block;overflow:visible}
+.health .score-plot text{fill:var(--axis);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:0}
+.health .score-plot input[type=range]{margin:0;position:absolute;top:0;padding:0;opacity:0;cursor:crosshair;touch-action:pan-y}
+.health .score-plot:focus-within{outline:2px solid var(--series);outline-offset:4px;border-radius:4px}
+.health .no-scores{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--paper);padding:4px;color:var(--soft)}
+.health .score-foot{gap:6px;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;flex-wrap:wrap}
+.health .score-date {font-size:14px;font-weight:600;gap:2px;margin-left:-9px}
+.health .score-date button:disabled{opacity:.4}
+.health .scores-detail{min-height:36px}
+.health .scores dialog {padding:0;width:min(94vw,1080px);max-width:none;max-height:94dvh;overflow:auto;color:var(--ink);background:var(--panel);box-shadow:var(--bevel), 0 18px 100px #08090a66;margin:auto;border:0;border-radius:24px}
+.health .scores dialog::backdrop{background:#080e14ab;backdrop-filter:blur(6px)}
+.health .score-full {display:flex;flex-direction:column;gap:16px;padding:clamp(16px,3vw,34px);container:scorecard / inline-size}
+.health .score-full .score-label strong{font-size:40px}
+.health .score-full .score-label>span,.health .score-full .score-date{font-size:17px}
+.health .score-full .score-panel{grid-template-columns:130px minmax(0,1fr)}
+.health .score-full .score-plot text,.health .score-full .score-label small,.health .score-full .score-mode{font-size:15px}
+.health .score-full h2{font-size:24px}
+.health .score-full .hos-ranges button {min-width:52px;height:38px;font-size:14px}
+.health .score-full .score-charts{gap:26px}
+body:has(dialog[open]){overflow:hidden}
+@container scorecard (max-width:480px){
+ .health .score-top {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ .health .score-top .hos-ranges{grid-row:2;grid-column:1/-1}
+ .health .score-top .hos-ranges button{flex:1;height:36px}
+ .health .score-panel,.health .score-full .score-panel {grid-template-columns:1fr;gap:2px}
+ .health .score-label,.health .score-full .score-label{flex-direction:row;align-items:center;gap:9px}
+ .health .score-label strong,.health .score-full .score-label strong{font-size:24px}
+ .health .score-label>span,.health .score-full .score-label>span{font-size:15px}
+ .health .score-panel:last-child .score-label{margin-bottom:0}
+ .health .score-label small,.health .score-full .score-label small{margin-left:auto;font-size:13px}
+ .health .score-plot text,.health .score-full .score-plot text{font-size:12.5px}
+ .health .score-date,.health .score-full .score-date{font-size:13px;gap:0}
+ .health .scores-detail {font-size:13px;gap:4px}
+ .health .score-full h2{font-size:20px}
+ .health .score-full .score-mode{font-size:13px}
+ .health .score-full,.health .score-full .score-charts{gap:11px}
+}
+@media (pointer:coarse){
+ .health .scores button,.health .score-top .hos-ranges button{min-height:44px}
+ .health .score-top .enlarge,.health .score-date button{min-width:44px}
+}
+
+.health .score-inline{display:flex;flex-direction:column;gap:11px;min-width:0;flex:1}
+.health .score-inline[aria-hidden=true]{visibility:hidden}
+.health .score-plot text {font-size:13.5px}
+@container scorecard (max-width:480px) {
+  .health .score-plot text{font-size:13px}
+}
+
+.health .ask-shortcut{color:var(--tone)}
+.health .ask-shortcut[aria-current=page]{background:var(--low);box-shadow:var(--well)}
+.health .food-empty,.health .partial{display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.health .food-empty{margin-block:10px;font-size:14px;color:var(--tone)}
+.health .partial{margin-top:7px}
+.health .overview-chart{scroll-margin-top:16px}
+.health .hos-header .hos-tools{flex-shrink:0}
+.health .hos-header .hos-round{flex:none}
+.health .tile:focus-visible{z-index:1}
+.health .tile .figure{flex-wrap:wrap}
+.health .tile .figure .slash{margin-inline:2px}
+.health .score-top .enlarge:focus-visible{outline-offset:3px}
+.health .tile .since b .hos-reader{position:absolute}
+.health .tile .hos-eventtext{overflow-wrap:anywhere}
+@container healthos (max-width:1050px) {
+ .health .hos-header .hos-demo{display:none}
+}
+@container healthos (max-width:440px) {
+ .health .hos-header .hos-tools{gap:6px}
+ .health .hos-header .hos-round{width:36px;min-width:36px;min-height:38px}
+ .health .hos-header .hos-demo{display:none}
+ .health .tile .figure{column-gap:3px}
+ .health .pressure .figure{font-size:clamp(22px,6.3cqw,28px);column-gap:0}
+}
+@container healthos (max-width:365px){
+ .health .hos-header{gap:7px}
+ .health .hos-header .hos-tools{gap:4px}
+ .health .hos-header .hos-round{width:32px;min-width:32px}
+ .health .hos-header .hos-brand{font-size:16px;gap:5px}
+ .health .hos-header .hos-brand span{width:31px;height:31px}
+ .health .hos-header nav a{padding-inline:2px;font-size:11.5px}
+}
+}
+@media print{
+ .health .score-plot input,.health .still,.health .enlarge,.health .score-foot button,.health .score-mode button,.health .hos-ranges,.health .scores dialog{display:none}
+ .health .score-inline{visibility:visible}
+ .health .sleepScore{--series:var(--violet)}
+ .health .readinessScore{--series:var(--tone)}
+ .health .board,.health .tile,.health .score-label,.health .score-panel{display:block;break-inside:avoid}
+ .health .score-label strong,.health .score-label small{margin-left:8px}
+ .health .mini{max-width:240px}
+ .health .tile{margin-block:8px}
+ .health .short-bp{display:none}
+}

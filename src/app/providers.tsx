@@ -10,7 +10,7 @@ type ColorModeContextValue = {
 };
 
 const ColorModeContext = createContext<ColorModeContextValue>({
-  mode: 'light',
+  mode: 'dark',
   toggleMode: () => undefined
 });
 
@@ -24,17 +24,12 @@ function getMode(): 'light' | 'dark' {
     const saved = localStorage.getItem('health-os:theme');
     if (saved === 'light' || saved === 'dark') return saved;
   } catch { /* storage unavailable */ }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' as const : 'light' as const;
+  return 'dark';
 }
 
 function subscribe(update: () => void) {
-  const media = window.matchMedia('(prefers-color-scheme: dark)');
   window.addEventListener('health-theme', update);
-  media.addEventListener('change', update);
-  return () => {
-    window.removeEventListener('health-theme', update);
-    media.removeEventListener('change', update);
-  };
+  return () => window.removeEventListener('health-theme', update);
 }
 
 function toggleMode() {
@@ -44,7 +39,7 @@ function toggleMode() {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const mode = useSyncExternalStore(subscribe, getMode, () => 'light' as const);
+  const mode = useSyncExternalStore(subscribe, getMode, () => 'dark' as const);
 
   const theme = useMemo(
     () =>
@@ -52,7 +47,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         palette: {
           mode,
           primary: {
-            main: '#08796f'
+            main: mode === 'light' ? '#066957' : '#81e7bc'
           },
           secondary: {
             main: '#268a87'
@@ -67,12 +62,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
             main: '#dc4c64'
           },
           background: {
-            default: mode === 'light' ? '#f2f6f5' : '#0a191b',
-            paper: mode === 'light' ? '#ffffff' : '#112529'
+            default: mode === 'light' ? '#f2f6f5' : '#1e2428',
+            paper: mode === 'light' ? '#ffffff' : '#2b3136'
           },
           text: {
             primary: mode === 'light' ? '#132e33' : '#f8fafc',
-            secondary: mode === 'light' ? '#697386' : '#b8c2d6'
+            secondary: mode === 'light' ? '#697386' : '#bac6c8'
           }
         },
         shape: {
