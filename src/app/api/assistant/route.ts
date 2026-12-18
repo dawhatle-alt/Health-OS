@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { getCurrentUserId } from '@/lib/server/current-user';
 import { prisma, isDatabaseConfigured } from '@/lib/server/db';
 import { supportedFile, wrongOrigin } from '@/lib/server/attachments';
+import { mealFormat, mealInstructions, parseEstimate } from '@/lib/meal-photo';
 import { decryptSecret } from '@/lib/security';
 
 const ask = z.object({ question: z.string().trim().min(1).max(1200), records: z.string().max(40000),
@@ -55,15 +56,24 @@ export async function POST(request: Request) {
     if (!userId) return failure('Sign in required.', 401);
     const mime = request.headers.get('content-type')?.split(';')[0];
     const photo = mime === 'multipart/form-data';
+    let meal = false;
     let input;
     if (photo) {
       const form = await request.formData();
+      const kind = form.get('kind') ?? 'workout';
+      if (kind !== 'workout' && kind !== 'meal') return failure('Choose a workout or meal photo.');
+      meal = kind === 'meal';
+      if (meal && request.headers.get('x-health-account') !== userId) return failure('Account changed. Reload Food first.', 403);
+      const details = form.get('details') ?? '';
+      if (typeof details !== 'string' || details.length > 400) return failure('Shorten the meal details.');
       const file = form.get('file');
       if (form.get('reviewed') !== 'yes' || !(file instanceof File) || file.type !== 'image/jpeg' || file.size > 3_000_000)
         return failure('Review and confirm a JPEG photo first.');
       const bytes = Buffer.from(await file.arrayBuffer());
       if (!supportedFile(bytes, file.type)) return failure('Invalid photo.');
-      input = [{ role: 'user', content: [{ type: 'input_text', text: 'Transcribe this workout.' },
+      input = [{ role: 'user', content: [{ type: 'input_text', text: meal
+        ? 'Estimate this meal. Additional portion and ingredient context: ' + JSON.stringify(details)
+        : 'Transcribe this workout.' },
         { type: 'input_image', image_url: 'data:image/jpeg;base64,' + bytes.toString('base64') }] }];
     } else {
       if (mime !== 'application/json') return failure('Invalid request.');
@@ -82,8 +92,8 @@ export async function POST(request: Request) {
       method: 'POST', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(45000),
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
       body: JSON.stringify({ model: 'gpt-4.1-mini', store: false, input, max_output_tokens: 1100,
-        instructions: photo ? photoInstructions : healthInstructions,
-        ...(photo ? { text: { format: photoFormat } } : {}) })
+        instructions: meal ? mealInstructions : photo ? photoInstructions : healthInstructions,
+        ...(photo ? { text: { format: meal ? mealFormat : photoFormat } } : {}) })
     });
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) return failure('Check your OpenAI API key and model permissions.', 502);
@@ -94,6 +104,12 @@ export async function POST(request: Request) {
     const message = result.output?.find((part: { type: string }) => part.type === 'message');
     const text = message?.content?.find((part: { type: string }) => part.type === 'output_text')?.text;
     if (result.status !== 'completed' || typeof text !== 'string' || !text.trim()) return failure('No complete response. Try a clearer request.', 502);
+    if (meal) {
+      let estimate;
+      try { estimate = parseEstimate(JSON.parse(text)); } catch { estimate = null; }
+      if (!estimate) return failure('No reliable meal estimate. Try a clearer photo or enter the meal manually.', 422);
+      return Response.json({ estimate }, { headers: { 'Cache-Control': 'private, no-store' } });
+    }
     const answer = photo ? { workout: workout.parse(JSON.parse(text)) } : { answer: text };
     return Response.json(answer, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch { return failure('Request failed. Check your connection or try again later.', 503); }

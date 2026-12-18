@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { MealPhoto } from './MealPhoto';
 import { Heading, useHealth } from './AppFrame';
 import { formatDate, offset, requestedDay, type Meal } from '@/lib/health';
 import { nutrientKeys, nutrients, totals } from '@/lib/journal';
@@ -13,6 +14,8 @@ export function Food() {
   const requested = useSearchParams().get('day');
   const [day, setDay] = useState(() => requestedDay(requested, data.today) ?? data.today);
   const [draft, setDraft] = useState<Partial<Meal> | null>(null);
+  const [camera, setCamera] = useState(false);
+  const editing = !!draft || camera;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const all = data.meals ?? [];
@@ -29,7 +32,7 @@ export function Food() {
     setBusy(true);
     setMessage('');
     try {
-      const response = await fetch('/api/food', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const response = await fetch('/api/food', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Health-Account': data.account },
         body: JSON.stringify(payload) });
       const result = await response.json();
       if (!response.ok) return setMessage(result.details?.[0]?.message ?? result.error ?? 'Check your entry.');
@@ -46,18 +49,21 @@ export function Food() {
     void change({ ...Object.fromEntries(form), ...values, id: draft?.id, date: day }, 'Food log updated.');
   }
   return <>
-    <Heading label="Daily nutrition" action={writable && !draft &&
-      <button className="hos-action" onClick={() => { setDraft({}); setMessage(''); }}><Plus />Log food</button>}>Food</Heading>
+    <Heading label="Daily nutrition" action={writable && !editing &&
+      <div className="hos-row">
+        <button className="hos-action" onClick={() => { setCamera(true); setMessage(''); }}><Camera />Meal photo</button>
+        <button className="hos-link" onClick={() => { setDraft({}); setMessage(''); }}><Plus />Log food</button>
+      </div>}>Food</Heading>
     <div className="hos-between">
       <div className="hos-row">
-        <button className="hos-round" aria-label="Previous day" disabled={!!draft || day <= '1900-01-01'}
+        <button className="hos-round" aria-label="Previous day" disabled={editing || day <= '1900-01-01'}
           onClick={() => move(offset(day, -1))}><ChevronLeft /></button>
-        <input type="date" aria-label="Food log date" max={data.today} min="1900-01-01" value={day} disabled={!!draft}
+        <input type="date" aria-label="Food log date" max={data.today} min="1900-01-01" value={day} disabled={editing}
           onChange={e => move(e.target.value)} />
-        <button className="hos-round" aria-label="Next day" disabled={!!draft || day >= data.today}
+        <button className="hos-round" aria-label="Next day" disabled={editing || day >= data.today}
           onClick={() => move(offset(day, 1))}><ChevronRight /></button>
       </div>
-      <button className="hos-link" disabled={!!draft} onClick={() => move(data.today)}>Today</button>
+      <button className="hos-link" disabled={editing} onClick={() => move(data.today)}>Today</button>
     </div>
     <div className="journal-totals">{totals(meals).map(t => <section className="hos-pane" key={t.key}>
       <div className="hos-overline">{t.label}</div>
@@ -70,19 +76,24 @@ export function Food() {
         {!meals.length && <p className="hos-note">No meals logged for this day. Enter amounts for the portion you ate.</p>}
         {meals.map(m => <article key={m.id} className="journal-row">
           <div className="hos-between"><h3>{m.meal} · {m.summary}</h3>{writable &&
-            <button className="hos-link" disabled={!!draft} onClick={() => { setDraft(m); setMessage(''); }}>Edit</button>}</div>
+            <button className="hos-link" disabled={editing} onClick={() => { setDraft(m); setMessage(''); }}>Edit</button>}</div>
           <p>{[m.portion, ...totals([m]).filter(t => t.total != null).map(t =>
             t.total + ' ' + t.unit + (t.key === 'calories' ? '' : ' ' + t.label.toLowerCase()))].filter(Boolean).join(' · ')}</p>
           {m.notes && <p className="hos-note">{m.notes}</p>}
         </article>)}
         <p className="hos-note">Totals include entered amounts only. Blanks are unknown.</p>
-        {writable && !draft && recent.length > 0 && <>
+        {writable && !editing && recent.length > 0 && <>
           <h3>Log again</h3><div className="hos-tags">{recent.map(m => <button key={m.id}
             onClick={() => { setDraft({ ...m, id: undefined, notes: '' }); setMessage(''); }}>{m.summary}</button>)}</div>
         </>}
       </section>
-      {draft ? <form className="hos-pane hos-form" method="post" onSubmit={save}>
+      {camera ? <MealPhoto day={day} close={() => setCamera(false)} onDraft={entry => {
+        setDraft(entry); setCamera(false);
+      }} /> : draft ? <form className="hos-pane hos-form" method="post" onSubmit={save}>
         <h2>{draft.id ? 'Edit entry' : 'Log food'} · {formatDate(day)}</h2>
+        {draft.notes?.startsWith('Photo estimate') && <p className="hos-note">
+          Check these estimates for the portion you ate. Editing the description or portion does not recalculate the numbers.
+          Only this entry is saved, without the photo.</p>}
         <label>Meal<select name="meal" defaultValue={draft.meal}>
           {['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Meal'].map(m => <option key={m}>{m}</option>)}</select></label>
         <label>Food or drink<input name="summary" required maxLength={180} defaultValue={draft.summary} placeholder="Greek yogurt with blueberries" /></label>
