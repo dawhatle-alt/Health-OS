@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ArrowRight, CalendarDays, ChevronRight, Dumbbell, FileText, FlaskConical, HeartPulse, Pill } from 'lucide-react';
-import { around, formatDate, latest, measureKeys, measures, number, offset, type Measure } from '@/lib/health';
+import { around, formatDate, latest, trendKeys, measures, number, offset, type Measure } from '@/lib/health';
 import type { HealthEvent } from '@/lib/types';
 import { ChartCard, tone } from './ChartCard';
 import { Heading, useHealth } from './AppFrame';
@@ -29,7 +29,7 @@ export function EventList({ items, select, active }: {
 }
 
 function Metrics({ metric, onChange }: { metric: Measure; onChange: (key: Measure) => void }) {
-  return <div className="hos-tags">{measureKeys.map(k =>
+  return <div className="hos-tags">{trendKeys.map(k =>
     <button key={k} aria-pressed={metric === k} onClick={() => onChange(k)}>{measures[k][0]}</button>)}</div>;
 }
 
@@ -41,7 +41,7 @@ export function Trends() {
 function Explore() {
   const { data, events } = useHealth();
   const params = useSearchParams();
-  const initial = measureKeys.find(k => k === params.get('metric')) ?? 'readinessScore';
+  const initial = trendKeys.find(k => k === params.get('metric')) ?? 'readinessScore';
   const requested = params.get('day');
   const anchor = requested && (data.metrics.some(r => r.date === requested) || events.some(e => e.eventAt === requested))
     ? requested : latest(data.metrics, initial)?.date ?? data.today;

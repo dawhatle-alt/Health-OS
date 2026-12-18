@@ -1,137 +1,233 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
-import { ArrowRight, Heart, HeartPulse, Moon, Scale, Sunrise } from 'lucide-react';
-import { calendar, change, formatDate, latest, markers, measures, number, offset, type Reading } from '@/lib/health';
-import { ChartCard, Sparkline, color, tone } from '@/components/ChartCard';
+import { useSearchParams } from 'next/navigation';
+import { useId, useState, type CSSProperties } from 'react';
+import {
+  Activity, ArrowDownRight, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight,
+  CircleGauge, Dumbbell, FlaskConical, Flame, Footprints, Heart, HeartPulse, Moon,
+  Salad, Scale, Utensils, type LucideIcon
+} from 'lucide-react';
 import { useHealth } from '@/components/AppFrame';
-import { EventList } from '@/components/Trends';
+import { SleepReadiness } from '@/components/SleepReadiness';
+import { calendar, formatDate, number, latest, offset, markers, type Reading, type Measure } from '@/lib/health';
+import { totals } from '@/lib/journal';
+import produce from './produce.png';
 
-function Wave() {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const node = canvas.current;
-    const ctx = node?.getContext('2d');
-    if (!node || !ctx) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width: w, height: h } = entry.contentRect;
-      const scale = Math.min(window.devicePixelRatio, 2);
-      node.width = w * scale;
-      node.height = h * scale;
-      ctx.scale(scale, scale);
-      const wash = ctx.createLinearGradient(0, 0, w, 0);
-      for (const [t, opacity] of [[0, 0], [.28, .01], [.48, .16], [.65, .59], [.83, .21], [1, .73]]) {
-        wash.addColorStop(t, 'rgba(115,248,214,' + opacity + ')');
-      }
-      ctx.strokeStyle = wash;
-      ctx.lineWidth = .72;
-      for (let j = 0; j < 49; j++) {
-        const n = j / 48;
-        ctx.beginPath();
-        ctx.moveTo(0, h * (.7 + n * .6));
-        ctx.bezierCurveTo(.23*w, h*(.1+n), .27*w, h*(1.34-.21*n), .5*w, h*(.73+n*.3));
-        ctx.bezierCurveTo(.71*w, h*(.19+.72*n), .64*w, h*(.91-.78*n), .83*w, h*(.61-.28*n));
-        ctx.bezierCurveTo(.94*w, h*(.42-.17*n), .96*w, h*(.05+.89*n), 1.08*w, h*(.17+.39*n));
-        ctx.stroke();
-      }
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return <canvas ref={canvas} aria-hidden="true" />;
+type DayProps = { rows: Reading[]; day: string };
+const fmt = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 1 });
+const titleDate = (date: string) => new Date(date).toLocaleDateString('en-US', {
+  weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+});
+const weekday = (date: string) => new Date(date).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+
+// A gap starts a new path. Isolated readings stay visible as dots.
+function Mini({values,dual=false}:{values:(number|null|undefined)[][];dual?:boolean}){
+ const id=useId();
+ const all=values.flat().filter((x):x is number=>x!=null),max=Math.max(...all),min=Math.min(...all);
+ if(!all.length)return null;
+ const y=(v:number)=>max===min?32:53-43*(v-min)/(max-min);
+ return <svg viewBox="0 0 240 64" preserveAspectRatio="none" aria-hidden="true" className="mini">
+  {dual&&[12,33,54].map(h=><path d={'M2 '+h+'H238'} stroke="var(--grid)" strokeDasharray="3,4" key={h}/>)}
+  {values.map((series,j)=>{
+    const x=(i:number)=>4+232*i/(Math.max(1,series.length-1));
+    let d='',fill='';
+    for(let i=0;i<series.length;i++){
+      const v=series[i], previous=series[i-1]; if(v==null)continue;
+      if(previous==null){d+='M'+x(i)+' '+y(v);fill+='M'+x(i)+' 64L'+x(i)+' '+y(v)}
+      else {const dx=(x(i)-x(i-1))*.42;const segment='C'+(x(i-1)+dx)+' '+y(previous)+','+(x(i)-dx)+' '+y(v)+','+x(i)+' '+y(v);d+=segment;fill+=segment;}
+      if(series[i+1]==null)fill+='L'+x(i)+' 64Z';
+    }
+    const c=j?'var(--sea)':'var(--accent)';
+    return <g key={j}>
+     <defs><linearGradient id={id+j} x1="0" x2="0" y1="0" y2="1">
+     <stop stopColor={c} stopOpacity=".29"/><stop offset="1" stopColor={c} stopOpacity=".005"/></linearGradient></defs>
+     {!dual&&<path fill={'url(#'+id+j+')'} d={fill}/>}
+     <path d={d} stroke={c} strokeWidth={dual?2.3:2.6} fill="none" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="trace"/>
+     {series.map((v,i)=>v!=null&&(i===series.length-1||series[i-1]==null&&series[i+1]==null)&&<circle key={i} cx={x(i)} cy={y(v)} r={3.3} fill={c}/>)}
+    </g>
+  })}
+ </svg>
 }
 
-function Dial({ score }: { score: number }) {
-  return <div className="hos-instrument" role="img" aria-label={'Readiness ' + score + ' out of 100'}>
-    <svg viewBox="0 0 200 200" aria-hidden="true">
-      <defs><linearGradient id="lume" x1="0%" y1="100%" x2="60%" y2="0%">
-        <stop offset="0%" stopColor="#209e9c" /><stop offset="65%" stopColor="#70f3cf" />
-        <stop offset="100%" stopColor="#d4ffe6" />
-      </linearGradient></defs>
-      <circle cx="100" cy="100" r="91" fill="none" stroke="#b3f3e1" opacity=".62" strokeWidth="5" strokeDasharray="1 4.718" />
-      <circle cx="100" cy="100" r="79" fill="none" stroke="#aae8e0" strokeOpacity=".15" strokeWidth="9" />
-      {score > 0 && <circle cx="100" cy="100" r="79" transform="rotate(-90 100 100)" pathLength="100"
-        strokeDasharray={score + ' ' + (100 - score)} strokeLinecap="round" fill="none" stroke="url(#lume)" strokeWidth="9" />}
-      <circle cx="100" cy="21" r="4.7" transform={'rotate(' + score * 3.6 + ' 100 100)'} fill="#f6fff6" />
-    </svg>
-    <div className="hos-dial"><span>Readiness</span><strong>{score}</strong><small>Oura score</small></div>
+function Score({ score, warm }: { score: number; warm: boolean }) {
+  const angle = Math.max(0, Math.min(100, score)) * 3.6;
+  return <div className={'dial' + (warm ? ' warm' : '')} aria-label={score + ' out of 100'} role="img"
+    style={{ '--angle': angle + 'deg' } as CSSProperties}>
+    <div className="rim" /><div className="band" />
+    <div className="inner"><strong>{score}</strong><span>/ 100</span></div>
   </div>;
 }
 
-function summary(rows: Reading[], date: string) {
-  const statements = (['readinessScore', 'sleepScore', 'hrvMs', 'weightLb'] as const).flatMap(key => {
-    const point = latest(rows, key);
-    if (!point || point.date !== date || point.delta == null) return [];
-    const [label, unit] = measures[key];
-    const diff = Number(point.delta.toFixed(1));
-    if (!diff) return [label + ' held steady.'];
-    const suffix = unit === 'pt' ? (Math.abs(diff) === 1 ? 'point' : 'points') : unit;
-    return [label + (diff > 0 ? ' rose ' : ' fell ') + Math.abs(diff) + ' ' + suffix + '.'];
-  });
-  return statements.length ? 'Over seven days · ' + statements.slice(0, 2).join(' ') :
-    'Your latest readings are ready. Weekly comparisons appear when the same day last week is available.';
+function Label({ icon: Icon, title }: { icon: LucideIcon; title: string }) {
+  return <div className="tile-label"><Icon /><span>{title}</span><ArrowUpRight className="corner" /></div>;
 }
 
-const cards = [
-  ['sleepScore', Moon], ['hrvMs', HeartPulse], ['restingHeartRateBpm', Heart], ['weightLb', Scale]
-] as const;
+function Delta({ point, unit }: { point: ReturnType<typeof latest>; unit: string }) {
+  if (point?.delta == null) return <span className="since">No weekly comparison</span>;
+  const n = Number(point.delta.toFixed(1));
+  const Icon = n > 0 ? ArrowUpRight : ArrowDownRight;
+  return <span className="since"><b>
+    {n !== 0 && <><Icon /><span className="hos-reader">{n > 0 ? 'Up ' : 'Down '}</span></>}
+    {Math.abs(n)} {unit}
+  </b> vs last week</span>;
+}
+
+function Vital({ rows, day, k, title, Icon, accent, unit }: DayProps & {
+  k: Measure; title: string; Icon: LucideIcon; accent: string; unit: string;
+}) {
+  const point = latest(rows, k), end = point?.date ?? day;
+  const values = calendar(rows, end, 14).map(r => r[k]);
+  return <Link className="tile small-stat" href={'/trends?metric=' + k + '&day=' + end}
+    style={{ '--accent': 'var(--' + accent + ')' } as CSSProperties}>
+    <Label icon={Icon} title={title} />
+    <div className="figure">{point ? fmt(point.value) : '—'} <small>{unit}</small></div>
+    <Mini values={[values]} />
+    {point?.date !== day ? <span className="since">{point ? formatDate(end, true) : 'No reading yet'}</span> :
+      <Delta point={point} unit={unit === '/ 100' ? 'pts' : unit} />}
+  </Link>;
+}
+
+function RingCard({ rows, day, warm = false }: DayProps & { warm?: boolean }) {
+  const k = warm ? 'activityScore' : 'readinessScore';
+  const point = latest(rows, k), end = point?.date ?? day;
+  const values = calendar(rows, end, 7).map(r => r[k]).filter((v): v is number => v != null);
+  return <Link href={'/trends?metric=' + k + '&day=' + end} className={'tile gauge' + (warm ? ' warm-tile' : '')}>
+    <Label icon={warm ? Flame : CircleGauge} title={warm ? 'Activity' : 'Readiness'} />
+    {point && values.length ? <div className="ring-row">
+      <Score score={point.value} warm={warm} />
+      <div className="extra">
+        <span>7-day avg</span><strong>{fmt(values.reduce((s, n) => s + n, 0) / values.length)}</strong>
+        {end === day ? <Delta point={point} unit="pts" /> : <small>{formatDate(end, true)}</small>}
+      </div>
+    </div> : <span className="microcopy">No reading yet</span>}
+  </Link>;
+}
+
+function Pressure({ rows, day }: DayProps) {
+  const point = rows.findLast(r => r.systolicBp != null && r.diastolicBp != null);
+  const series = point ? calendar(rows, point.date, 14) : [];
+  return <Link className="tile pressure" href="/blood-pressure">
+    <Label icon={HeartPulse} title="Blood pressure" />
+    {point?.systolicBp != null && point.diastolicBp != null ? <>
+      <div className="figure">{number(point.systolicBp)}<span className="slash">/</span>{number(point.diastolicBp)} <small>mmHg</small></div>
+      <div className="microcopy">{point.date !== day ? formatDate(point.date, true) + ' · ' : ''}Daily average</div>
+      <Mini values={[series.map(r => r.systolicBp), series.map(r => r.diastolicBp)]} dual />
+      <div className="keys"><span>Systolic</span><span>Diastolic</span></div>
+    </> : <span className="microcopy">No readings yet</span>}
+  </Link>;
+}
+
+function Nutrition({ day }: { day: string }) {
+  const { data } = useHealth();
+  const meals = (data.meals ?? []).filter(r => r.date === day);
+  const sums = totals(meals);
+  return <Link className="tile nutrition" href={'/food?day=' + day}>
+    <Label icon={Utensils} title="Nutrition" />
+    <div className="still" aria-hidden="true">
+      <Image alt="" src={produce} fill sizes="(max-width: 949px) 92vw, (max-width: 1360px) 46vw, 630px" />
+    </div>
+    {meals.length ? <>
+      <div className="macros">{sums.map(({ key, label, total, unit, missing }) => <div key={key}>
+        <span>{label}</span><strong>{total == null ? '—' : fmt(total)}
+          <small>{total != null ? ' ' + unit : ''}{missing && total != null ? '*' : ''}</small>
+        </strong>
+      </div>)}</div>
+      {sums.some(s => s.missing && s.total != null) && <small className="partial">* Some entries are missing this amount</small>}
+    </> : <div className="food-empty">No meals logged · {data.source === 'database' ? 'Log food' : 'Food log'} <ChevronRight /></div>}
+  </Link>;
+}
+
+function Steps({ rows, day }: DayProps) {
+  const series = calendar(rows, day, 7);
+  const max = Math.max(...series.map(r => r.steps ?? 0), 1);
+  const total = series.at(-1)?.steps;
+  return <Link href={'/trends?metric=steps&day=' + day + '&range=7'} className="tile steps">
+    <Label icon={Footprints} title="Steps" />
+    <div className="figure">{total == null ? '—' : fmt(total)}</div>
+    <div className="microcopy">{total == null ? 'No count for this day' : 'Last 7 days'}</div>
+    <div className="columns">{series.map(r => <div key={r.date}
+      title={formatDate(r.date) + ' · ' + (r.steps != null ? fmt(r.steps) + ' steps' : 'No data')}>
+      <div className="bar-track"><i style={{ height: 100 * (r.steps ?? 0) / max + '%' }} /></div>
+      <span>{weekday(r.date).slice(0, 1)}</span>
+    </div>)}</div>
+  </Link>;
+}
+
+const eventIcons: Record<string, LucideIcon> = { Food: Salad, Workout: Dumbbell, Vital: HeartPulse, 'Lab panel': FlaskConical };
+
+function ActivityList({ day }: { day: string }) {
+  const { events } = useHealth();
+  const seen = new Set<string>();
+  const items = events.filter(e => {
+    const key = e.type + e.eventAt;
+    if (e.eventAt > day || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 4);
+  return <article className="hos-pane recents">
+    <div className="hos-between"><h2>Recent activity</h2><Link href="/timeline" className="hos-link">View all <ChevronRight /></Link></div>
+    {!items.length && <p className="hos-note">No timeline entries yet.</p>}
+    {items.map(e => {
+      const Icon = eventIcons[e.type] ?? Activity;
+      return <Link key={e.id} href={'/timeline?event=' + encodeURIComponent(e.id)} className="hos-listbutton" data-kind={e.type}>
+        <span className="hos-eventicon"><Icon /></span>
+        <span className="hos-eventtext">{e.title}<small>{formatDate(e.eventAt, !e.eventAt.startsWith(day.slice(0, 4)))} · {e.type}</small></span>
+        <ChevronRight />
+      </Link>;
+    })}
+  </article>;
+}
 
 export function DashboardView() {
-  const { data, events, name, pins } = useHealth();
-  const { metrics } = data;
-  const end = metrics.at(-1)?.date;
-  const score = metrics.at(-1)?.readinessScore;
-  const focus = (['readinessScore', 'sleepScore', 'weightLb', 'hrvMs', 'restingHeartRateBpm', 'activityScore',
-    'sleepHours', 'systolicBp', 'diastolicBp', 'temperatureDeviation', 'respiratoryRate', 'stressScore'] as const).find(key => metrics.at(-1)?.[key] != null);
+  const { data, pins, name, events } = useHealth();
+  const [selected, setDay] = useState('');
+  const day = selected || data.today;
+  const rows = data.metrics.filter(r => r.date <= day);
+  const chartSpan = useSearchParams().get('chart') === '1y' ? 365 : 30;
   const first = name.trim().split(' ')[0];
-  const groups = markers(data.panels);
-  const link = data.source === 'demo' ? '/trends' : '/imports';
-
+  const groups = [...markers(data.panels).values()];
+  const earliest = [data.today, data.metrics[0]?.date ?? data.today, events.at(-1)?.eventAt ?? data.today].sort()[0];
+  const view = { rows, day };
   return <>
-    <section className="hos-hero">
-      <Wave />
-      <div className="hos-brief">
-        <div className="hos-date"><Sunrise />{end ? 'Latest readings · ' + formatDate(end, true) : 'Your daily brief'}</div>
-        <h1>{end ? data.greeting : 'Welcome'}{first && <>, <em>{first}</em></>}.</h1>
-        <p>{end ? summary(metrics, end) : 'Import Oura data or log a measurement to see your first trends.'}</p>
-        <Link className="hos-action" href={end ? '/trends?range=7&metric=' + (focus ?? 'readinessScore') + '&day=' + end : link}>
-          {end ? 'See the week' : 'Import data'} <ArrowRight />
-        </Link>
+    <div className="intro">
+      <h1>{day === data.today ? <>{data.greeting}{first && <>, <em>{first}</em></>}</> : 'Daily overview'}</h1>
+      <div className="day-switch">
+        <button onClick={() => setDay(offset(day, -1))} disabled={day <= earliest} aria-label="Previous day"><ChevronLeft /></button>
+        <button className="date-label" disabled={day === data.today} onClick={() => setDay('')} title="Return to today">
+          <CalendarDays />{titleDate(day)}
+        </button>
+        <button onClick={() => setDay(offset(day, 1))} disabled={day >= data.today} aria-label="Next day"><ChevronRight /></button>
       </div>
-      {score != null && <Dial score={score} />}
-    </section>
-    {end && <section className="hos-metrics" aria-label="Latest readings">
-      {cards.map(([key, Icon]) => {
-        const point = latest(metrics, key);
-        const [label, unit] = measures[key];
-        return <Link key={key} href={'/trends?metric=' + key} style={tone(color(key))}>
-          <span className="hos-key"><Icon />{label}</span>
-          <span className="hos-value">{point ? number(point.value) : '—'}<small>{unit === 'pt' ? '/ 100' : unit}</small></span>
-          {point && <Sparkline rows={calendar(metrics, point.date, 21)} metric={key} />}
-          <span className="hos-sub">{!point ? 'No reading yet' : point.date !== end ? formatDate(point.date, true) :
-            point.delta == null ? 'No weekly comparison' : <><b>{change(point.delta, key)}</b> vs last week</>}</span>
-        </Link>;
-      })}
-    </section>}
-    <div className="hos-grid">
-      {end && metrics.some(r => r.date >= offset(end, -29) && (r.readinessScore != null || r.sleepScore != null)) ?
-        <ChartCard title="Sleep & readiness" end={end} rows={metrics} keys={['readinessScore', 'sleepScore']} /> :
-        end && focus ? <ChartCard title={measures[focus][0] + ' trend'} rows={metrics} keys={[focus]} end={end} /> :
-        <article className="hos-pane">
-          <h2>Build your daily brief</h2><p className="hos-note">Add Oura scores to compare sleep with readiness.</p>
-          <Link className="hos-link" href="/imports">Import readings <ArrowRight /></Link>
-        </article>}
-      <article className="hos-pane">
-        <div className="hos-between"><h2>Recent activity</h2><Link className="hos-link" href="/timeline">View all <ArrowRight /></Link></div>
-        <EventList items={events.slice(0, 3)} />
-      </article>
     </div>
+    {!data.metrics.length && <div className="hos-pane hos-between">
+      <span>Import your readings or add a measurement to start tracking trends.</span>
+      <Link className="hos-action" href="/imports">Import data</Link>
+    </div>}
+    <section className="board" aria-label="Daily overview">
+      <RingCard {...view} />
+      <Vital {...view} k="sleepScore" title="Sleep score" Icon={Moon} accent="violet" unit="/ 100" />
+      <Vital {...view} k="hrvMs" title="HRV" Icon={Activity} accent="tone" unit="ms" />
+      <Vital {...view} k="restingHeartRateBpm" title="Resting heart rate" Icon={Heart} accent="rose" unit="bpm" />
+      <Pressure {...view} />
+      <Nutrition day={day} />
+      <Steps {...view} />
+      <div className="overview-chart" id="sleep-readiness">
+        <SleepReadiness end={day} rows={rows} initialDays={chartSpan} key={day + '-' + chartSpan} />
+      </div>
+      <div className="split">
+        <RingCard {...view} warm />
+        <Vital {...view} k="weightLb" title="Weight" Icon={Scale} accent="sea" unit="lb" />
+      </div>
+      <ActivityList day={day} />
+    </section>
     {pins.length > 0 && <section className="hos-pane"><h2>Pinned labs</h2>
       {pins.map(id => {
-        const row = groups.get(id)?.at(-1);
-        return row && <Link key={id} className="hos-marker" href={'/labs?marker=' + [...groups.keys()].indexOf(id)}>
-          <b>{row.testName} · {row.value} {row.unit}</b> {formatDate(row.date, true)}
+        const index = groups.findIndex(g => g[0].id === id);
+        const row = groups[index]?.at(-1);
+        return row && <Link className="hos-marker" key={id} href={'/labs?marker=' + index}>
+          <b>{row.testName} · {row.value} {row.unit}</b><span>{formatDate(row.date, true)}</span>
         </Link>;
       })}
     </section>}

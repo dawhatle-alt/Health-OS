@@ -32,11 +32,15 @@ export function SignInCard() {
         minHeight: '100vh',
         display: 'grid',
         placeItems: 'center',
-        background: 'radial-gradient(ellipse at 72% 15%, #1d6b68, #0c242c 80%)',
+        background: theme => theme.palette.mode === 'dark'
+          ? 'radial-gradient(ellipse at 75% 5%, #414b4e, #181e21 80%)'
+          : 'linear-gradient(140deg, #edf1ef, #d9e4e2)',
         px: 2
       }}
     >
-      <Card sx={{ width: '100%', maxWidth: 420 }}>
+      <Card sx={{ width: '100%', maxWidth: 420, borderRadius: '22px',
+        background: theme => theme.palette.mode === 'dark' ? 'linear-gradient(145deg, #3a4247, #272e33)' : '#fff',
+        boxShadow: 'inset 1px 1px 2px #ffffff30, 0 12px 26px #070b102b' }}>
         <CardContent sx={{ p: 4 }}>
           <Stack spacing={3} alignItems="center" textAlign="center">
             <Box
@@ -46,7 +50,7 @@ export function SignInCard() {
                 borderRadius: 2,
                 display: 'grid',
                 placeItems: 'center',
-                color: 'white',
+                color: 'primary.contrastText',
                 bgcolor: 'primary.main'
               }}
             >

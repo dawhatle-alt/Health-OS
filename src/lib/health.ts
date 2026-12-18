@@ -8,6 +8,7 @@ export const measures = {
   restingHeartRateBpm: ['Resting HR', 'bpm', 'rose'],
   weightLb: ['Weight', 'lb', 'sea'],
   activityScore: ['Activity', 'pt', 'sea'],
+  steps: ['Steps', 'steps', 'tone'],
   sleepHours: ['Sleep time', 'h', 'violet'],
   systolicBp: ['Systolic BP', 'mmHg', 'rose'],
   diastolicBp: ['Diastolic BP', 'mmHg', 'sea'],
@@ -17,8 +18,10 @@ export const measures = {
 } as const;
 
 export type Measure = keyof typeof measures;
-export const measureKeys = Object.keys(measures) as Measure[];
-export type Reading = { date: string; steps?: number | null; caloriesActive?: number | null } & Partial<Record<Measure, number | null>>;
+export const trendKeys = Object.keys(measures) as Measure[];
+// Steps already have their own vault entry. Keep the existing assistant and insight inputs unchanged.
+export const measureKeys = trendKeys.filter(k => k !== 'steps');
+export type Reading = { date: string; caloriesActive?: number | null } & Partial<Record<Measure, number | null>>;
 export type Panel = Omit<LabPanel, 'results'> & {
   documentId?: string;
   results: { testName: string; value: number; unit: string; referenceRange: string; status: string }[];
