@@ -6,8 +6,10 @@
   color: var(--soft); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--well);
 }
 .health .sc-cards button[aria-pressed=true] { border-color: var(--tone); color: var(--tone) }
-.health .sc-cards strong { font-size: clamp(21px, 2.5cqw, 32px); color: var(--ink); letter-spacing: -.04em; overflow-wrap: anywhere }
+.health .sc-cards strong { max-width: 100%; font-size: clamp(21px, 2.5cqw, 32px); color: var(--ink); letter-spacing: -.04em; overflow-wrap: anywhere }
 .health .sc-select, .health .sc-explore { display: flex; gap: 12px; align-items: center; color: var(--soft); min-width: 0 }
+.health .sc-select { white-space: nowrap }
+.health .sc-select select { flex: 1 }
 .health .sc-explore { font-size: 13px; white-space: nowrap }
 .health .sc-explore input { flex: 1; min-width: 0; accent-color: var(--tone); height: 32px }
 .health .sc-plot { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 12px; color: var(--soft) }

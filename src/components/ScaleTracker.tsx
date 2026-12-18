@@ -9,7 +9,7 @@ import { identity, keys, parseScale, scaleFields, scaleSeries, validWeighIn,
   type ScaleKey, type ScaleRow, type WeighIn } from '@/lib/scale';
 import { Heading, useHealth } from './AppFrame';
 
-const fmt = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 });
+const fmt = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 2 });
 function amount(value: number | null, key: ScaleKey) {
   const unit = scaleFields[key].unit;
   return value === null ? '—' : fmt(value) + (unit === '%' ? '%' : unit ? ' ' + unit : '');
@@ -29,7 +29,7 @@ function Plot({ rows, metric, days }: { rows: ScaleRow[]; metric: ScaleKey; days
   const index = Math.min(cursor ?? points.length - 1, points.length - 1);
   const current = points[index];
   const label = (s: string) => monthly
-    ? new Date(s + '-01').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+    ? new Date(s.slice(0, 7) + '-01').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
     : formatDate(s, true);
   const min = Math.min(...points.map(p => p.value)), max = Math.max(...points.map(p => p.value));
   const t = (date: string) => Date.parse(monthly ? date.slice(0, 7) + '-01' : date);
@@ -98,7 +98,7 @@ function ScaleInput({ rows, account, mode, finish }: {
       const result = await response.json();
       if (!response.ok) return setError(result.error || 'Check your readings.');
       finish(result.count + (result.count === 1 ? ' reading saved' : ' readings saved') +
-        ' · ' + (skipped + result.skipped) + ' duplicates skipped.');
+        ' · ' + (skipped + result.skipped) + (skipped + result.skipped === 1 ? ' duplicate skipped.' : ' duplicates skipped.'));
     } catch { setError('Save not confirmed. Refresh and check your history.'); }
     finally { setBusy(false); }
   }
@@ -120,7 +120,7 @@ function ScaleInput({ rows, account, mode, finish }: {
         <input type="file" disabled={busy} accept=".csv,text/csv" onChange={e => {
           const file = e.target.files?.[0]; e.target.value = ''; void choose(file);
         }} /></label>
-      {(pending.length > 0 || skipped > 0) && <p role="status">{pending.length} new · {skipped} duplicates skipped</p>}
+      {(pending.length > 0 || skipped > 0) && <p role="status">{pending.length} new · {skipped} {skipped === 1 ? 'duplicate' : 'duplicates'} skipped</p>}
       {pending.length > 0 && <>
         <p>{stamp(pending[pending.length - 1].taken)} through {stamp(pending[0].taken)}</p>
         <details><summary>Preview newest reading</summary><Details row={pending[0]} /></details>
