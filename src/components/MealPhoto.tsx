@@ -10,8 +10,8 @@ import { formatDate, type Meal } from '@/lib/health';
 import { nutrientKeys, nutrients } from '@/lib/journal';
 import { useHealth } from './AppFrame';
 
-export function MealPhoto({ day, close, useDraft }: {
-  day: string; close: () => void; useDraft: (draft: Partial<Meal>) => void;
+export function MealPhoto({ day, close, onDraft }: {
+  day: string; close: () => void; onDraft: (draft: Partial<Meal>) => void;
 }) {
   const { data } = useHealth();
   const [photo, setPhoto] = useState<Awaited<ReturnType<typeof prepare>>>();
@@ -110,13 +110,13 @@ export function MealPhoto({ day, close, useDraft }: {
               <strong>{draft[k]} {k === 'calories' ? 'kcal' : 'g'}</strong></div>)}
           </div> : <p>Select at least one food.</p>}
           <p className="hos-note">You can edit the food, meal type, serving and totals before saving.</p>
-          <button type="button" className="hos-action" disabled={!draft} onClick={() => { if (draft) useDraft(draft); }}>
+          <button type="button" className="hos-action" disabled={!draft} onClick={() => { if (draft) onDraft(draft); }}>
             Review food entry <ChevronRight /></button>
         </>}
       </>}
       {busy && <p role="status">{busy}</p>}
       {error && <p role="alert">{error}</p>}
     </>}
-    {!estimate && <button className="hos-link" type="button" disabled={!!busy} onClick={() => useDraft({})}>Enter manually</button>}
+    {!estimate && <button className="hos-link" type="button" disabled={!!busy} onClick={() => onDraft({})}>Enter manually</button>}
   </section>;
 }

@@ -87,7 +87,7 @@ export function Food() {
             onClick={() => { setDraft({ ...m, id: undefined, notes: '' }); setMessage(''); }}>{m.summary}</button>)}</div>
         </>}
       </section>
-      {camera ? <MealPhoto day={day} close={() => setCamera(false)} useDraft={entry => {
+      {camera ? <MealPhoto day={day} close={() => setCamera(false)} onDraft={entry => {
         setDraft(entry); setCamera(false);
       }} /> : draft ? <form className="hos-pane hos-form" method="post" onSubmit={save}>
         <h2>{draft.id ? 'Edit entry' : 'Log food'} · {formatDate(day)}</h2>
