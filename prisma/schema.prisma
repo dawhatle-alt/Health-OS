@@ -64,6 +64,7 @@ model User {
   sourceReferences SourceReference[]
   ouraConnection   OuraConnection?
   assistant        AssistantConnection?
+  geneticReports   GeneticReport[]
 }
 
 model HealthMetricDaily {
@@ -394,4 +395,18 @@ model AssistantConnection {
   quotaDay   String   @default("")
   requests   Int      @default(0)
   updatedAt  DateTime @updatedAt
+}
+
+// Separate from the normal snapshot, search index, timeline and document exports.
+model GeneticReport {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fingerprint    String
+  encryptedData  String
+  encryptedPdf   String?
+  revision       Int      @default(1)
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, fingerprint])
 }

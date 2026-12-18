@@ -8,9 +8,12 @@ import { AddRecord, Imports } from '@/components/Entry';
 import { BloodPressure } from '@/components/BloodPressure';
 import { Food } from '@/components/Food';
 import { Assistant } from '@/components/Assistant';
+import '@/app/genetics.css';
+import { Genetics } from '@/components/Genetics';
 import { Vault } from '@/components/Vault';
 
 const pages = {
+  genetics: Genetics,
   'blood-pressure': BloodPressure, food: Food, ask: Assistant, vault: Vault,
   dashboard: DashboardView, trends: Trends, timeline: Timeline, labs: Labs,
   goals: Goals, insights: Insights, visit: Visit, settings: Settings, imports: Imports,

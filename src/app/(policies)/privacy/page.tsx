@@ -48,6 +48,19 @@ export default function PrivacyPage() {
         Markdown notes. You choose whether to include attachments. You control downloaded copies
         and any services you use to sync them.
       </p>
+      <h2>Genetic information</h2>
+      <p>
+        Review files open locally in your browser. When you confirm an import, Health OS saves the selected
+        findings and, only if requested, the entire original PDF. A PDF can include information about relatives
+        or findings you left unselected. The server encrypts these records and your clinical review notes
+        separately from general documents. Deleting a report removes the active copy and its PDF.
+        Backups and copies already exported or shared are outside this control.
+      </p>
+      <p>
+        Genetic information is excluded from general record selections. Sending selected findings to OpenAI
+        requires a separate confirmation for each question. The Genetics picker excludes your PDF and notes.
+        Obsidian export of genetic notes requires an explicit selection, with a separate option for PDFs.
+      </p>
       <h2>Optional AI assistance</h2>
       <p>
         When you confirm an AI request we send the reviewed question and selected text, or the

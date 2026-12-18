@@ -1,0 +1,60 @@
+.health .gene-welcome, .health .gene-foot, .health .gene-options, .health .gene-stamp,
+.health .gene-foot article, .health .gene-finding, .health .gene-entry summary {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.health .gene-welcome { padding: clamp(24px, 4vw, 56px); gap: clamp(18px, 4vw, 60px); }
+.health .gene-welcome .hos-stack { max-width: 600px; align-items: flex-start; }
+.health .gene-welcome h2 { font-size: clamp(24px, 3vw, 35px); letter-spacing: -.04em; }
+.health .gene-emblem {
+  height: 126px; width: 126px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  color: var(--tone); background: radial-gradient(circle at 35% 25%, var(--low), var(--base));
+  box-shadow: var(--well); border: 6px solid var(--paper); outline: 1px solid var(--line);
+}
+.health .gene-emblem svg { width: 51%; height: 51%; stroke-width: 1.6; }
+.health .gene-foot { align-items: stretch; }
+.health .gene-foot article { flex: 1; align-items: flex-start; }
+.health .gene-foot svg, .health .gene-finding svg { flex: none; color: var(--tone); }
+.health .gene-foot article:last-child svg { color: var(--hot); }
+.health .gene-foot p, .health .gene-text small, .health .gene-stamp span { font-size: 14px; color: var(--soft); }
+.health .gene-foot p { margin-top: 6px; }
+.health .gene-options, .health .gene-stamp, .health .gene-entry summary { flex-wrap: wrap; }
+.health .gene-options .hos-note { width: 100%; }
+.health .gene-options label { cursor: pointer; position: relative; }
+.health .gene-options label:focus-within { outline: 3px solid var(--hot); outline-offset: 3px; }
+.health .gene-options input.gene-file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.health .gene-review .hos-note svg { display: inline; vertical-align: middle; }
+.health .gene-review, .health .gene-saved, .health .gene-picker, .health .gene-text { overflow-wrap: anywhere; min-width: 0; }
+.health .gene-review .gene-manual { max-width: none; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end; }
+.health .gene-stamp, .health .gene-entry summary { justify-content: space-between; }
+.health .gene-stamp { border-block: 1px solid var(--line); padding: 15px 0; }
+.health .gene-stamp>strong, .health .gene-status, .health .gene-picker>strong { color: var(--tone); }
+.health .gene-scroll { max-height: 58vh; overflow: auto; padding-inline: 4px 10px; scrollbar-gutter: stable; }
+.health .gene-group summary, .health .gene-entry summary { font-weight: 600; cursor: pointer; padding-block: 15px; }
+.health .gene-entry summary:after { content: '+'; font-size: 20px; color: var(--soft); }
+.health .gene-entry[open] summary:after { content: '−'; }
+.health .gene-group summary span { color: var(--tone); margin-left: 8px; }
+.health .gene-entry, .health .gene-group { border-bottom: 1px solid var(--line); }
+.health .gene-entry form { padding: 12px 0 22px; max-width: 650px; }
+.health .gene-status { font-size: 13px; }
+.health .gene-text { display: grid; flex: 1 1 200px; gap: 3px; font-weight: 400; }
+.health .gene-text b { color: var(--hot); }
+.health .gene-picker { border-block: 1px solid var(--line); padding-block: 14px; }
+.health .gene-picker input[type=search] { margin: 12px 0; }
+.health .gene-picker .gene-scroll { max-height: 320px; }
+.health .gene-picker h3 { margin-top: 12px; }
+.health .gene-picker .hos-note { margin-top: 8px; }
+.health label.gene-finding { display: flex; gap: 14px; align-items: flex-start; cursor: pointer;
+  padding: 13px 4px; border-top: 1px solid var(--line); }
+.health label.gene-finding:has(:checked) { background: var(--low); }
+.health .gene-finding input[type=checkbox] { width: 21px; height: 21px; padding: 0; flex: none; accent-color: var(--tone); }
+.health .hos-link.gene-remove { color: var(--rose); }
+@media (max-width: 680px) {
+  .health .gene-welcome, .health .gene-foot { flex-direction: column; }
+  .health .gene-welcome { align-items: flex-start; }
+  .health .gene-emblem { height: 78px; width: 78px; }
+  .health .gene-review .gene-manual { grid-template-columns: minmax(0, 1fr); }
+  .health .gene-entry summary { gap: 6px; }
+  .health .gene-entry summary .gene-text { flex-basis: 100%; }
+}
