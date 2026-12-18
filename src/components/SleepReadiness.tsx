@@ -14,9 +14,9 @@ const dateLabel=(g:ScoreGroup,monthly:boolean,edge:boolean) => {
 };
 const valueLabel=(n:number|null,averaged:boolean)=>n==null?'—':averaged?n.toFixed(1):String(n);
 
-function ScorePanel({metric,points,idx,scale,width,height,monthly,averaged,last,select,hold}:{
+function ScorePanel({metric,points,idx,scale,width,height,monthly,averaged,last,select,hover}:{
   metric:ScoreKey;points:ScoreGroup[];idx:number;scale:number[];width:number;height:number;monthly:boolean;
-  averaged:boolean;last:boolean;select:(i:number)=>void;hold:{current:boolean};
+  averaged:boolean;last:boolean;select:(i:number)=>void;hover:(i:number)=>void;
 }){
   const id=useId(), Icon=metric==='sleepScore'?Moon:CircleGauge;
   const active=points[idx][metric];
@@ -80,13 +80,11 @@ function ScorePanel({metric,points,idx,scale,width,height,monthly,averaged,last,
       <input type="range" min={0} max={count-1} value={idx} step="1" disabled={count===1}
         aria-label={'Explore '+labels[metric]+' scores'} aria-valuetext={period(controls)+' · '+(active.value==null?'No reading':pointValue)}
         style={{height,left:left-8,width:right-left+16}} onChange={e=>select(e.currentTarget.valueAsNumber)}
-        onPointerDown={()=>{hold.current=true}}
-        onKeyDown={()=>{hold.current=true}}
         onPointerMove={e=>{
-          if(hold.current||e.pointerType!=='mouse'||e.buttons||count===1)return;
+          if(e.pointerType!=='mouse'||e.buttons||count===1)return;
           const bounds=e.currentTarget.getBoundingClientRect();
           const p=(e.clientX-bounds.left-8)/Math.max(1,bounds.width-16);
-          select(Math.min(count-1,Math.max(0,Math.round(p*(count-1)))));
+          hover(Math.min(count-1,Math.max(0,Math.round(p*(count-1)))));
         }}/>
     </div>
   </div>
@@ -126,6 +124,10 @@ export function SleepReadiness({rows,end,initialDays=30}:Props){
     return ()=>obs.disconnect();
   },[expanded]);
 
+  // Keep both charts on the selected date until the pointer leaves the pair.
+  function lockSelection() { hold.current = true; }
+  function hover(i: number) { if (!hold.current) setPosition(i); }
+
   function changeRange(n:Span){hold.current=false;setSpan(n);setDetail(null);setPosition(null)}
   function zoom(){hold.current=false;setDetail(idx);setPosition(null)}
   function back(){hold.current=false;setPosition(detail);setDetail(null)}
@@ -147,9 +149,10 @@ export function SleepReadiness({rows,end,initialDays=30}:Props){
         {detail!=null?<button onClick={back}><ArrowLeft/>Back to {tag}</button>:
           <span>Out of 100</span>}
       </div>
-      <div className="score-charts" onMouseLeave={()=>{hold.current=false}}>
+      <div className="score-charts" onPointerDown={lockSelection} onKeyDown={lockSelection}
+        onMouseLeave={() => { hold.current = false; }}>
       {scoreKeys.map((metric,i)=><ScorePanel key={metric} metric={metric} points={points}
-         idx={idx} hold={hold} select={setPosition} scale={scale} width={!large&&expanded?320:width} height={!large&&expanded?94:height}
+         idx={idx} hover={hover} select={setPosition} scale={scale} width={!large&&expanded?320:width} height={!large&&expanded?94:height}
          monthly={monthly} last={i===1} averaged={averaged}/>)}
       </div>
       <div className="score-foot">
