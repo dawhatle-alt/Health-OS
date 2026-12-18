@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scoreSeries, scoreScale, period, dailyScores } from '../src/lib/score-series';
-import { offset, type Reading } from '../src/lib/health';
+import { calendar, offset, requestedDay, type Reading } from '../src/lib/health';
 
 const end = '2026-01-19';
 
@@ -57,5 +57,17 @@ test('the shared scale includes both scores, even for sparse or flat windows', (
     assert.ok(high <= 100 && high >= Math.max(sleepScore, readinessScore));
     assert.equal(middle - low, high - middle);
     assert.ok(high > low);
+  }
+});
+
+test('dashboard links keep an empty day selected and reject invalid or future dates', () => {
+  const day = requestedDay('2026-01-18', end);
+  assert.equal(day, '2026-01-18');
+  const week = calendar([{ date: '2026-01-17', steps: 1280 }], day!, 7);
+  assert.deepEqual(week.at(-1), { date: '2026-01-18' });
+  assert.equal(week.at(-2)?.steps, 1280);
+  assert.equal(requestedDay('2024-02-29', end), '2024-02-29');
+  for (const date of [null, '', '2025-02-29', '2025-13-01', '2026-1-1', '2026-01-20', '1899-12-31']) {
+    assert.equal(requestedDay(date, end), undefined);
   }
 });

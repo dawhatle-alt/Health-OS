@@ -51,6 +51,13 @@ export type Snapshot = {
 };
 
 export const iso = (d: Date) => d.toISOString().slice(0, 10);
+// A dashboard date can be valid even if there are no records for the day.
+export function requestedDay(value: string | null, today: string) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value < '1900-01-01' || value > today) return undefined;
+  const date = new Date(value);
+  return Number.isFinite(date.valueOf()) && iso(date) === value ? value : undefined;
+}
+
 export const offset = (date: string, days: number) => iso(new Date(Date.parse(date) + days * 86400000));
 export const formatDate = (date: string, full = false) => new Date(date).toLocaleDateString('en-US', {
   month: 'short', day: 'numeric', year: full ? 'numeric' : undefined, timeZone: 'UTC'

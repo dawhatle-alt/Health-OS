@@ -4,18 +4,14 @@ import { useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Heading, useHealth } from './AppFrame';
-import { formatDate, offset, type Meal } from '@/lib/health';
+import { formatDate, offset, requestedDay, type Meal } from '@/lib/health';
 import { nutrientKeys, nutrients, totals } from '@/lib/journal';
 
 export function Food() {
   const { data } = useHealth();
   const router = useRouter();
   const requested = useSearchParams().get('day');
-  const [day, setDay] = useState(() => {
-    if (!requested || !/^\d{4}-\d{2}-\d{2}$/.test(requested) || requested < '1900-01-01' || requested > data.today) return data.today;
-    const parsed = new Date(requested);
-    return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === requested ? requested : data.today;
-  });
+  const [day, setDay] = useState(() => requestedDay(requested, data.today) ?? data.today);
   const [draft, setDraft] = useState<Partial<Meal> | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');

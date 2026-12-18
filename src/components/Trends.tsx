@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ArrowRight, CalendarDays, ChevronRight, Dumbbell, FileText, FlaskConical, HeartPulse, Pill } from 'lucide-react';
-import { around, formatDate, latest, trendKeys, measures, number, offset, type Measure } from '@/lib/health';
+import { around, formatDate, latest, requestedDay, trendKeys, measures, number, offset, type Measure } from '@/lib/health';
 import type { HealthEvent } from '@/lib/types';
 import { ChartCard, tone } from './ChartCard';
 import { Heading, useHealth } from './AppFrame';
@@ -42,9 +42,8 @@ function Explore() {
   const { data, events } = useHealth();
   const params = useSearchParams();
   const initial = trendKeys.find(k => k === params.get('metric')) ?? 'readinessScore';
-  const requested = params.get('day');
-  const anchor = requested && (data.metrics.some(r => r.date === requested) || events.some(e => e.eventAt === requested))
-    ? requested : latest(data.metrics, initial)?.date ?? data.today;
+  const requested = requestedDay(params.get('day'), data.today);
+  const anchor = requested ?? latest(data.metrics, initial)?.date ?? data.today;
   const [metric, setMetric] = useState(initial);
   const [end, setEnd] = useState(anchor);
   const [day, setDay] = useState(anchor);
