@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx --test tests/health.test.ts tests/journal.test.ts tests/blood-pressure.test.ts tests/score-series.test.ts tests/genetics.test.ts tests/meal-photo.test.ts tests/nutrition-goals.test.ts tests/scale.test.ts",
+    "test": "tsx --test tests/health.test.ts tests/journal.test.ts tests/blood-pressure.test.ts tests/score-series.test.ts tests/genetics.test.ts tests/meal-photo.test.ts tests/nutrition-goals.test.ts tests/scale.test.ts tests/assistant-route.test.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate",

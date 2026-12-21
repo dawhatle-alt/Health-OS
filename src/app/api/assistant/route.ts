@@ -91,7 +91,7 @@ export async function POST(request: Request) {
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(45000),
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-      body: JSON.stringify({ model: 'gpt-4.1-mini', store: false, input, max_output_tokens: 1100,
+      body: JSON.stringify({ model: 'gpt-6-luna', reasoning: { effort: 'none' }, store: false, input, max_output_tokens: 1100,
         instructions: meal ? mealInstructions : photo ? photoInstructions : healthInstructions,
         ...(photo ? { text: { format: meal ? mealFormat : photoFormat } } : {}) })
     });
