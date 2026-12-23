@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
@@ -8,7 +8,7 @@ import { Alert, Box, Button, Card, CardContent, Stack, Typography } from '@mui/m
 import { Activity, LogIn } from 'lucide-react';
 
 const errorMessages: Record<string, string> = {
-  AccessDenied: 'That Google account is not allowed to use Health OS.',
+  AccessDenied: 'This Google account can’t access Health OS. If your approved account isn’t listed, tap “Use another account” on Google’s screen.',
   Configuration: 'Sign-in is not configured yet. Check the Google and NextAuth environment variables.',
   OAuthSignin: 'Could not start Google sign-in. Please try again.',
   OAuthCallback: 'Google sign-in did not complete. Please try again.'
@@ -22,9 +22,30 @@ function safeCallbackUrl(value: string | null) {
 
 export function SignInCard() {
   const searchParams = useSearchParams();
-  const [loading, setLoading] = useState(false);
-  const error = searchParams.get('error');
+  const [status, setStatus] = useState<'idle' | 'redirecting' | 'failed'>('idle');
+  const loading = status === 'redirecting';
+  const error = status === 'failed' ? 'OAuthSignin' : searchParams.get('error');
+  const buttonLabel = error === 'AccessDenied' ? 'Choose another account' : 'Continue with Google';
   const callbackUrl = safeCallbackUrl(searchParams.get('callbackUrl'));
+
+  // Safari can restore the page with the sign-in button still disabled after Back.
+  useEffect(() => {
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) setStatus('idle');
+    }
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
+  async function chooseAccount() {
+    setStatus('redirecting');
+    try {
+      // Always offer a choice, even if Google has just one active account.
+      await signIn('google', { callbackUrl }, { prompt: 'select_account' });
+    } catch {
+      setStatus('failed');
+    }
+  }
 
   return (
     <Box
@@ -73,12 +94,9 @@ export function SignInCard() {
               variant="contained"
               startIcon={<LogIn size={18} />}
               disabled={loading}
-              onClick={() => {
-                setLoading(true);
-                void signIn('google', { callbackUrl });
-              }}
+              onClick={chooseAccount}
             >
-              {loading ? 'Redirecting to Google…' : 'Continue with Google'}
+              {loading ? 'Redirecting to Google…' : buttonLabel}
             </Button>
             <Stack
               component="nav"
